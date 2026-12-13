@@ -48,7 +48,8 @@ class LineTension {
     this.tension = Math.max(0, Math.min(sailor ? this.tensionCap + 35 : this.tensionCap + 12, this.tension)); // sailor breaks the tension ceiling
 
     if (this.tension >= this.tensionCap && !sailor) this.state = 'snapped'; // never snaps mid-burst
-    else if (this.slackTime > 1.6) this.state = 'escaped';
+    // 2.4s: a full surge (0.7-1.5s) plus reaction time must not shake it free.
+    else if (this.slackTime > 2.4) this.state = 'escaped';
     else if (this.progress >= 1) this.state = 'landed';
     return this.state;
   }

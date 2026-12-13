@@ -5,30 +5,31 @@
 // sell it for shells or offer it to widen the light. Reach the goal value
 // before the tide timer runs out.
 
-// Five bays, rising goals: 500, then +600/+500/+500, and the final jump
-// doubles to +1000. The light you fed carries into the next bay; the
-// ledger starts fresh against a bigger goal in darker, stronger water.
+// Five bays, simulation-tuned goals: 500/800/1100/1500/2000. The earlier
+// 500/1100/1600/2100/3100 curve demanded roughly twice a normal bay's income
+// from Level 2 on. The light you fed carries into the next bay; the ledger
+// starts fresh against a bigger goal in darker, stronger water.
 const LEVELS = [
   { name: 'Dawn Bay', goal: 500, seconds: 120, strengthMul: 1,
     palette: {} },
-  { name: 'Kelp Deep', goal: 1100, seconds: 120, strengthMul: 1.15,
+  { name: 'Kelp Deep', goal: 800, seconds: 120, strengthMul: 1.15,
     palette: { sky0: '#1d3a5f', sky1: '#c96a5e', sky2: '#f2a65a',
       sea0: '#2e8f86', sea1: '#17617a', sea2: '#0d3358', sea3: '#051631' } },
-  { name: 'Moonfin Reach', goal: 1600, seconds: 120, strengthMul: 1.3,
+  { name: 'Moonfin Reach', goal: 1100, seconds: 120, strengthMul: 1.3,
     palette: { sky0: '#18284f', sky1: '#8a5570', sky2: '#e89a68',
       sea0: '#2a7f96', sea1: '#155a7c', sea2: '#0b2d56', sea3: '#04142c' } },
-  { name: 'Lantern Deep', goal: 2100, seconds: 120, strengthMul: 1.45,
+  { name: 'Lantern Deep', goal: 1500, seconds: 120, strengthMul: 1.45,
     palette: { sky0: '#151f45', sky1: '#7c4a72', sky2: '#e88a68',
       sea0: '#2a739e', sea1: '#144f7c', sea2: '#0a2852', sea3: '#030f28' } },
-  { name: 'Crown Abyss', goal: 3100, seconds: 120, strengthMul: 1.6,
+  { name: 'Crown Abyss', goal: 2000, seconds: 120, strengthMul: 1.6,
     palette: { sky0: '#141c3f', sky1: '#7a4a7c', sky2: '#e8836b',
       sea0: '#2a6f9e', sea1: '#144a7a', sea2: '#0a2650', sea3: '#030d24' } },
 ];
 const ITEM_TYPES = [
-  { type: 'crew', label: 'Strong Sailor', key: '1', price: 120, desc: '14s burst: haul hard, line cannot snap' },
-  { type: 'bomb', label: 'Bomb', key: '2', price: 150, desc: 'Stun 3 at aim · blast heavy junk for +8s' },
-  { type: 'clover', label: 'Lucky Clover', key: '3', price: 180, desc: '30s richer / double catches' },
-  { type: 'hook', label: 'Hook', key: '4', price: 220, desc: 'Straight-line haul, no tension' },
+  { type: 'crew', label: 'Strong Sailor', key: '1', price: 80, desc: '14s burst: haul hard, line cannot snap' },
+  { type: 'bomb', label: 'Bomb', key: '2', price: 100, desc: 'Stun 3 at aim · blast heavy junk for +8s' },
+  { type: 'clover', label: 'Lucky Clover', key: '3', price: 130, desc: '30s richer / double catches' },
+  { type: 'hook', label: 'Hook', key: '4', price: 160, desc: 'Straight-line haul, no tension' },
 ];
 const itemDef = (type) => ITEM_TYPES.find((d) => d.type === type);
 
@@ -74,7 +75,7 @@ const STAT_TYPES = [
   { type: 'strength', label: 'Strength', desc: '+15% reel speed, every cast', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18c-2.5-.6-4-2.6-4-5 0-3 2.2-5 5-5 1 0 2 .3 2.8.8L12 6.5C12.6 4.9 14 4 15.7 4c2.4 0 4.3 1.9 4.3 4.3 0 1.2-.5 2.3-1.3 3.1l-.7 6.1c-.2 1.9-1.8 3.5-3.8 3.5H9.5c-1.3 0-2.6-1-3.5-3z"/></svg>' },
   { type: 'endurance', label: 'Endurance', desc: '+12 tension cap, longer bar', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.4 4 9.6C4 6.5 6.3 4.5 8.8 4.5c1.4 0 2.6.7 3.2 1.7.6-1 1.8-1.7 3.2-1.7 2.5 0 4.8 2 4.8 5.1 0 5.8-8 10.9-8 10.9z"/></svg>' },
 ];
-const statPrice = (lv) => 200 + lv * 150;
+const statPrice = (lv) => 120 + lv * 90;
 const SHOP_LINES = [
   '“Mind the beam, mind the price — both move when you least expect.”',
   '“A crownfish for the lamp, or shells for my till? Choose like a captain.”',
@@ -98,6 +99,7 @@ class FishingLoop {
     this.wallet = 0;
     this.stats = { strength: 0, endurance: 0 };
     this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 };
+    this.totalSoldRun = 0; // sell-side compound interest, see marketBonusPct
     this.reset(0);
     this.aim = null;
     this.holding = false;
@@ -110,12 +112,18 @@ class FishingLoop {
   reset(levelIndex = this.levelIndex, keepProgress = false) {
     this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
     const carried = keepProgress && this.light ? this.light.level : 0;
-    if (!keepProgress) { this.wallet = 0; this.stats = { strength: 0, endurance: 0 }; this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 }; }
+    if (!keepProgress) { this.wallet = 0; this.stats = { strength: 0, endurance: 0 }; this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 }; this.totalSoldRun = 0; }
+    // Selling compounds too: every 400 shells sold across the run raises
+    // this bay's market rate by 10%, capped at +50%. Fixed at bay start so
+    // hold values and the goal pool never shift mid-level. Feeding the lamp
+    // is no longer the only growth path.
+    this.marketBonusPct = Math.min(50, Math.floor((this.totalSoldRun || 0) / 400) * 10);
     this.light = new LightField(VIEW.lampX, VIEW.lampY);
     this.light.level = carried;
     this.carryIn = this.wallet; // shells carried into this bay count toward its goal
     this.ledger = new HaulLedger(this.levelDef.goal, this.carryIn);
     this.timeLeft = this.levelDef.seconds;
+    this.timerStarted = false; // the clock starts on the first cast, not on load
     this.items = [];
     this.itemTimer = 5;
     this.crewTime = 0;
@@ -145,7 +153,7 @@ class FishingLoop {
     for (let i = 0; i < 11; i++) this.school.push(this.spawnFish(true)); // 10 +10%: denser school, every shadow still a question
     el('modal').classList.remove('open'); el('shop').classList.remove('open'); el('modal-sell').textContent = 'Sell this fish';
     this.renderPanel();
-    this.setHint('Wait for the beam, click in the light to cast.');
+    this.setHint('Timer starts on your first cast. Wait for the beam, click in the light.');
   }
 
   nextLevel() {
@@ -190,13 +198,20 @@ class FishingLoop {
     return doubled ? ' ×2' : ' +25%';
   }
 
-  // Lit catches pay +3% per beam level to Lv15, +8% per yield level after, so
-  // feeding the lamp raises prices as well as reach. Shadow pays base.
+  // Lit catches pay +6% for each of the first five beam levels (so a
+  // half-fed lamp already pays), +3% per beam level to Lv15, +8% per yield
+  // level after. Shadow pays base.
   applyLightBonus(caught, litLevel) {
     if (litLevel === null || litLevel === undefined) return '';
-    const pct = 25 + Math.min(litLevel, 15) * 3 + Math.max(0, litLevel - 15) * 8; // Lv16-20 are pure yield
+    const pct = 25 + Math.min(litLevel, 5) * 6 + Math.max(0, Math.min(litLevel, 15) - 5) * 3 + Math.max(0, litLevel - 15) * 8; // Lv16-20 are pure yield
     caught.shells = Math.round(caught.shells * (1 + pct / 100));
     return ` +${pct}% light`;
+  }
+
+  applyMarketBonus(caught) {
+    if (!this.marketBonusPct) return '';
+    caught.shells = Math.round(caught.shells * (1 + this.marketBonusPct / 100));
+    return ` +${this.marketBonusPct}% market`;
   }
 
   noteGoal() {
@@ -256,7 +271,7 @@ class FishingLoop {
     if (hit) {
       const caught = rollCatch(hit.species, Math.random);
       const lightBonus = this.applyLightBonus(caught, this.light.contains(hit.x, hit.y) ? this.light.level : null);
-      const luck = this.applyLuck(caught) + lightBonus;
+      const luck = this.applyLuck(caught) + lightBonus + this.applyMarketBonus(caught);
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(hit), 1);
       this.school.push(this.spawnFish());
@@ -372,6 +387,7 @@ class FishingLoop {
       caught.shells = Math.max(5, Math.round(caught.shells / 2));
       this.applyLightBonus(caught, this.light.contains(fish.x, fish.y) ? this.light.level : null);
       this.applyLuck(caught);
+      this.applyMarketBonus(caught);
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(fish), 1);
       this.school.push(this.spawnFish());
@@ -421,6 +437,7 @@ class FishingLoop {
     if (y < VIEW.surfaceY + 14) return;
     sound.wake();
     sound.splash();
+    this.timerStarted = true; // first cast starts the two-minute clock
     this.burst(x, VIEW.surfaceY + 2, 'rgba(210,240,255,0.9)', 14, 70);
     this.bait = { x, y: VIEW.surfaceY + 6, targetX: x, targetY: y };
     this.phase = 'sinking';
@@ -456,7 +473,7 @@ class FishingLoop {
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
-      this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means RELEASE!');
+      this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means do not haul hard!');
     } else if (this.phase === 'waiting') {
       this.setHint('Too soon — wait for the BITE ring.');
     }
@@ -464,7 +481,7 @@ class FishingLoop {
 
   landFish() {
     const caught = rollCatch(this.hookedFish.species, Math.random);
-    const luck = this.applyLuck(caught) + this.applyLightBonus(caught, this.hookedLitLevel);
+    const luck = this.applyLuck(caught) + this.applyLightBonus(caught, this.hookedLitLevel) + this.applyMarketBonus(caught);
     const entry = this.ledger.addCatch(caught);
     const rare = caught.species.rarity === 'rare' || caught.species.rarity === 'legendary';
     sound.caught(rare);
@@ -515,6 +532,7 @@ class FishingLoop {
   sellFish(id) {
     const fish = this.ledger.sell(id);
     if (!fish) return;
+    this.totalSoldRun += fish.shells;
     sound.wake();
     sound.coins();
     this.setHint(`Sold ${fish.species.name} for ${formatShells(fish.shells)}.`);
@@ -545,6 +563,7 @@ class FishingLoop {
   sellAll() {
     const { count, total } = this.ledger.sellAll();
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
+    this.totalSoldRun += total;
     sound.wake();
     sound.coins();
     this.showBanner(`+${formatShells(total)} credited`, `${count} fish sold`, 1.8);
@@ -565,14 +584,18 @@ class FishingLoop {
     this.phase = finalClear ? 'over' : 'shop';
     this.hookShot = null;
     this.banner = null;
-    this.ledger.sellAll();
+    const autoSold = this.ledger.sellAll();
+    this.totalSoldRun += autoSold.total;
     this.settledBanked = this.ledger.shellsBanked;
     // Accumulating shells: pool = carried in + everything sold this level.
     // Clearing pays the goal out of the pool; the remainder is the wallet
     // that carries on (shop spending then deducts from it). Failing keeps
-    // only what you carried in, so a retry cannot farm the same bay.
+    // half of what was banked this bay (and at least 120 shells on Level 1)
+    // so the shop is never a dead end; the floor is a max, not an addition,
+    // so repeated failures cannot farm the same bay.
     const pool = this.carryIn + this.settledBanked;
-    this.wallet = won ? pool - this.levelDef.goal : this.carryIn;
+    this.wallet = won ? pool - this.levelDef.goal
+      : Math.max(this.carryIn, Math.floor(this.settledBanked / 2), this.levelIndex === 0 ? 120 : 0);
     this.shopLine = null;
     if (won) sound.win();
     el('modal').classList.remove('open');
@@ -638,7 +661,7 @@ class FishingLoop {
       fish.y = Math.max(VIEW.surfaceY + 22, Math.min(VIEW.h - 26, fish.y));
     }
     if (this.over) return;
-    this.timeLeft -= dt;
+    if (this.timerStarted) this.timeLeft -= dt;
     if (this.timeLeft <= 0) {
       this.timeLeft = 0;
       this.finish(this.ledger.goalReached);
@@ -664,7 +687,7 @@ class FishingLoop {
         sound.hook();
         this.showBanner(`${blocker.species.name} cut the drop short!`,
           blocker.species.id === 'reef-rock' ? 'The hook snagged rock — haul it or blast it off' : 'The sack snagged the hook — haul your gamble up', 1.8);
-        this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means RELEASE!');
+        this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means do not haul hard!');
       } else if (this.bait.y >= this.bait.targetY) {
         this.bait.y = this.bait.targetY;
         this.startBite();
@@ -785,7 +808,7 @@ class FishingLoop {
     for (const b of el('item-bar').querySelectorAll('[data-item]')) {
       b.onclick = () => this.useItem(b.dataset.item);
     }
-    el('stats-line').textContent = `Strength Lv ${this.stats.strength} · Endurance Lv ${this.stats.endurance}`;
+    el('stats-line').textContent = `Strength Lv ${this.stats.strength} · Endurance Lv ${this.stats.endurance}` + (this.marketBonusPct ? ` · Market +${this.marketBonusPct}%` : '');
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
     el('light-note').textContent = this.light.level >= this.light.maxLevel
       ? 'full yield' : this.light.level >= 15 ? 'beam full · feed for yield' : 'offer fish to widen';

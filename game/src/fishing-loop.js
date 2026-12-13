@@ -44,7 +44,7 @@ class FishingLoop {
       seed: Math.random() * 9,
     }));
     this.school = [];
-    for (let i = 0; i < 22; i++) this.school.push(this.spawnFish(true));
+    for (let i = 0; i < 13; i++) this.school.push(this.spawnFish(true));
     this.renderPanel();
     this.setHint('Click inside the golden light to cast. Deeper water, richer fish.');
   }
@@ -59,6 +59,7 @@ class FishingLoop {
       dir: Math.random() < 0.5 ? 1 : -1,
       speed: species.speed * (0.7 + Math.random() * 0.6),
       wobble: Math.random() * 9,
+      scale: 0.72 + Math.random() * 0.5,
     };
   }
 
@@ -120,7 +121,7 @@ class FishingLoop {
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
-      this.setHint('Hold mouse / SPACE to reel. Ease off in a SURGE or the line snaps!');
+      this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means RELEASE!');
     } else if (this.phase === 'waiting') {
       this.setHint('Too soon — wait for the BITE ring.');
     }
@@ -206,6 +207,7 @@ class FishingLoop {
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
     sound.wake();
     sound.coins();
+    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — day total ${formatShells(this.ledger.cumulativeValue)} of ${formatShells(GOAL_SHELLS)}`, 1.8);
     this.setHint(`Sold ${count} fish for ${formatShells(total)}.`);
     this.renderPanel();
   }

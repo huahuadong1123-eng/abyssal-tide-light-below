@@ -24,7 +24,8 @@ function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   const s = fish.species ? fish.species : fish;
   // The fish on the line is the first thing a judge must see: drawn larger,
   // ringed in gold, and always fully lit wherever it struggles.
-  const len = s.size * (hooked ? 1.28 : 1);
+  const len = s.size * (hooked ? 1.34 : 1) * (fish.scale || 1);
+  const girth = { slender: 0.21, sleek: 0.26, long: 0.23, round: 0.39, deep: 0.34, regal: 0.36 }[s.shape] || 0.3;
   const wiggle = Math.sin(time * 6 + x * 0.05) * 0.14;
   if (hooked) {
     ctx.save();
@@ -48,9 +49,9 @@ function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
     ctx.shadowColor = 'rgba(255,205,110,0.55)';
     ctx.shadowBlur = 12;
   }
-  const body = lit || hooked ? s.body : 'rgba(16,34,58,0.55)';
-  const belly = lit || hooked ? s.belly : 'rgba(24,46,74,0.55)';
-  const fin = lit || hooked ? s.fin : 'rgba(12,26,46,0.58)';
+  const body = lit || hooked ? s.body : 'rgba(14,30,52,0.36)';
+  const belly = lit || hooked ? s.belly : 'rgba(20,40,66,0.36)';
+  const fin = lit || hooked ? s.fin : 'rgba(10,22,40,0.38)';
   // tail
   ctx.fillStyle = fin;
   ctx.beginPath();
@@ -66,7 +67,7 @@ function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   grad.addColorStop(1, belly);
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.ellipse(0, 0, len * 0.52, len * 0.30, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, len * 0.52, len * girth, 0, 0, Math.PI * 2);
   ctx.fill();
   if (hooked) {
     ctx.strokeStyle = 'rgba(255,236,180,0.95)';
@@ -80,7 +81,19 @@ function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   ctx.quadraticCurveTo(len * 0.02, -len * 0.52, len * 0.22, -len * 0.22);
   ctx.closePath();
   ctx.fill();
+  // pectoral fin and gill line give each silhouette a readable profile
+  ctx.fillStyle = fin;
+  ctx.beginPath();
+  ctx.moveTo(len * 0.16, len * girth * 0.35);
+  ctx.quadraticCurveTo(len * 0.02, len * (girth + 0.22), -len * 0.14, len * girth * 0.55);
+  ctx.closePath();
+  ctx.fill();
   if (lit || hooked) {
+    ctx.strokeStyle = 'rgba(18,38,63,0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(len * 0.24, 0, len * girth * 0.78, -1.1, 1.1);
+    ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.35)';
     if (s.mark === 'stripe' || s.mark === 'bars') {
       for (let i = 0; i < 3; i++) ctx.fillRect(-len * 0.25 + i * len * 0.22, -len * 0.26, len * 0.09, len * 0.52);
@@ -192,7 +205,7 @@ class CanvasRenderer {
     ctx.clip();
     const pts = state.light.conePoints();
     const cone = ctx.createRadialGradient(VIEW.lampX, VIEW.lampY, 30, VIEW.lampX, VIEW.lampY, state.light.reach);
-    const boost = 0.36 + state.light.pulse * 0.25;
+    const boost = 0.52 + state.light.pulse * 0.28;
     cone.addColorStop(0, `rgba(255,220,140,${boost + 0.18})`);
     cone.addColorStop(0.6, `rgba(255,196,96,${boost * 0.55})`);
     cone.addColorStop(1, 'rgba(255,180,80,0)');
@@ -204,7 +217,7 @@ class CanvasRenderer {
     ctx.closePath();
     ctx.fill();
     // soft bright rim so the cone edge reads as light, not a hard polygon
-    ctx.strokeStyle = `rgba(255,224,150,${0.34 + state.light.pulse * 0.3})`;
+    ctx.strokeStyle = `rgba(255,224,150,${0.55 + state.light.pulse * 0.35})`;
     ctx.lineWidth = 3;
     ctx.shadowColor = 'rgba(255,205,90,0.8)';
     ctx.shadowBlur = 14;
@@ -260,14 +273,17 @@ class CanvasRenderer {
     }
     ctx.restore();
     // surface waves
-    ctx.strokeStyle = 'rgba(255,240,205,0.85)';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = 'rgba(255,246,214,0.98)';
+    ctx.shadowColor = 'rgba(255,214,120,0.9)';
+    ctx.shadowBlur = 7;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
     for (let x = 0; x <= w; x += 8) {
       const y = surfaceY + Math.sin(x * 0.045 + time * 2.2) * 3;
       if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
     ctx.stroke();
+    ctx.shadowBlur = 0;
     this.drawCliffAndLighthouse(ctx, time, state.light.level);
     this.drawBoat(ctx, time);
     this.drawDepthRuler(ctx);
@@ -412,8 +428,14 @@ class CanvasRenderer {
     const tension = state.fight ? state.fight.tension : 12;
     const colour = state.fight ? state.fight.colour : 'rgba(240,248,255,0.92)';
     const sag = Math.max(0, 46 - tension * 0.55);
+    ctx.strokeStyle = 'rgba(6,24,44,0.55)';
+    ctx.lineWidth = (state.fight && state.fight.danger ? 3.4 : 2.4) + 2.2;
+    ctx.beginPath();
+    ctx.moveTo(tip.x, tip.y);
+    ctx.quadraticCurveTo((tip.x + bait.x) / 2, (tip.y + bait.y) / 2 + sag, bait.x, bait.y);
+    ctx.stroke();
     ctx.strokeStyle = colour;
-    ctx.lineWidth = state.fight && state.fight.danger ? 3.2 : 2.2;
+    ctx.lineWidth = state.fight && state.fight.danger ? 3.4 : 2.4;
     ctx.shadowColor = colour;
     ctx.shadowBlur = state.fight ? 8 : 0;
     ctx.beginPath();
@@ -441,10 +463,13 @@ class CanvasRenderer {
       const my = Math.max(150, Math.min(VIEW.h - 90, (tip.y + bait.y) / 2));
       const bh = 92;
       ctx.fillStyle = 'rgba(6,18,34,0.62)';
-      roundRect(ctx, mx - 7, my - bh / 2 - 22, 34, bh + 34, 8);
+      roundRect(ctx, mx - 16, my - bh / 2 - 22, 52, bh + 50, 8);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.18)';
       roundRect(ctx, mx, my - bh / 2, 12, bh, 6);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,75,62,0.5)';
+      roundRect(ctx, mx, my - bh / 2, 12, bh * 0.22, 6);
       ctx.fill();
       const fillH = (Math.min(100, tension) / 100) * bh;
       ctx.fillStyle = colour;
@@ -454,10 +479,15 @@ class CanvasRenderer {
       ctx.font = '700 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('TENSION', mx + 6, my - bh / 2 - 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.fillText(`${Math.round(state.fight.progress * 100)}% in`, mx + 6, my + bh / 2 + 17);
       if (state.fight.surge > 0) {
-        ctx.fillStyle = '#ffb02e';
+        // Colour, fill and label must agree: red RELEASE only in the danger
+        // zone; a surge at safe tension is an amber warning, not an alarm.
+        ctx.fillStyle = state.fight.danger ? '#ff6b5e' : '#ffb02e';
         ctx.font = '800 13px system-ui, sans-serif';
-        ctx.fillText('SURGE!', mx + 6, my + bh / 2 + 18);
+        ctx.fillText(state.fight.danger ? 'RELEASE!' : 'SURGING', mx + 6, my + bh / 2 + 33);
       }
     }
   }

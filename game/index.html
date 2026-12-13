@@ -28,11 +28,11 @@
   }
   #score .row { display: flex; justify-content: space-between; align-items: baseline; }
   #score .label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #ffd98f; }
-  #catch-count { font-size: 27px; font-weight: 800; line-height: 1; }
-  #day-total { font-size: 22px; font-weight: 800; color: #ffe9b0; line-height: 1.1; white-space: nowrap; }
-  #goal-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
+  #catch-count { font-size: 34px; font-weight: 800; line-height: 1; }
+  #day-total { font-size: 27px; font-weight: 800; color: #ffe9b0; line-height: 1.1; white-space: nowrap; }
+  #goal-track { height: 8px; border-radius: 99px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.18) 0 calc(25% - 2px), rgba(6,18,38,.85) calc(25% - 2px) 25%); margin-top: 7px; overflow: hidden; }
   #goal-bar { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffb02e, #ffe98a); transition: width .4s; }
-  #goal-line { font-size: 12px; color: #cfe2f7; margin-top: 5px; }
+  #goal-line { font-size: 12.5px; font-weight: 700; color: #cfe2f7; margin-top: 5px; }
   .stat { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: #cfe2f7; flex: none; }
   .stat b { color: #fff; white-space: nowrap; }
   #timer { font-size: 19px; font-weight: 800; color: #fff; }
@@ -66,7 +66,8 @@
   .ghost { background: rgba(255,255,255,.12); color: #eef4ff; }
   #hint { flex: none; font-size: 12px; line-height: 1.35; color: #ffe9b0; min-height: 32px; }
   .keys { flex: none; font-size: 10.5px; line-height: 1.4; color: #8fb0d4; }
-  #species-line { font-size: 10.5px; line-height: 1.5; color: #6f93ba; }
+  #guide { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 10.5px; color: #9fc3e8; }
+  #guide span b { color: #ffe9b0; font-weight: 700; }
   #modal {
     position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,10,24,.55); z-index: 5;
   }
@@ -98,16 +99,20 @@
       <div id="goal-line">Goal 800 shells</div>
     </section>
     <div class="stat"><span>Tide timer</span><span id="timer">3:00</span></div>
-    <div class="stat"><span>Shells banked</span><b id="banked">0 shells</b></div>
-    <div class="stat"><span>Hold value</span><b id="hold-value">0 shells</b></div>
+    <div class="stat"><span>Banked · Hold</span><b><span id="banked">0 shells</span> · <span id="hold-value">0 shells</span></b></div>
     <div class="stat"><span id="light-level">Tide-light Lv 0/8</span><b id="light-note">offer fish to deepen</b></div>
     <section id="latest"><strong>No catch yet</strong><span>Cast into the light.</span></section>
     <p id="hint">Click inside the golden light to cast.</p>
     <h2>Hold — sell or offer each fish</h2>
     <ul id="hold-list"></ul>
+    <h2>Bay guide — deeper, richer</h2>
+    <div id="guide">
+      <span><b>Ember Sprat</b> 10–90m</span><span><b>Tideglass</b> 60–180m</span>
+      <span><b>Kelp Runner</b> 120–260m</span><span><b>Moonfin</b> 180–340m</span>
+      <span><b>Lanternfish</b> 280–440m</span><span><b>Crownfish</b> 370–500m</span>
+    </div>
     <button id="sell-all" class="big">Sell all in hold (S)</button>
     <button id="restart" class="big ghost">Restart run (R)</button>
-    <p class="keys">Cast in the light · strike on BITE · hold to reel, release in a SURGE.</p>
   </aside>
 </main>
 <div id="modal" role="dialog" aria-modal="true">

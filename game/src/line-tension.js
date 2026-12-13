@@ -29,9 +29,10 @@ class LineTension {
     if (this.surge > 0) this.surge = Math.max(0, this.surge - dt);
     const surgePower = this.surge > 0 ? 16 * this.strength : 0;
 
+    const sailor = this.reelBoost >= 3; // strong-sailor burst: hold and haul
     if (reeling) {
       this.progress += dt * 0.26 * this.reelBoost / (this.strength * this.weightDrag);
-      this.tension += dt * (15 * this.strength * Math.sqrt(this.weightDrag) + surgePower) / Math.sqrt(this.reelBoost);
+      this.tension += dt * (15 * this.strength * Math.sqrt(this.weightDrag) + surgePower) / Math.sqrt(this.reelBoost) * (sailor ? 0.8 : 1);
       this.slackTime = 0;
     } else {
       this.progress -= dt * 0.04 * this.strength;
@@ -40,15 +41,16 @@ class LineTension {
       else this.slackTime = 0;
     }
     this.progress = Math.max(0, Math.min(1, this.progress));
-    this.tension = Math.max(0, Math.min(112, this.tension));
+    this.tension = Math.max(0, Math.min(sailor ? 135 : 112, this.tension)); // sailor breaks the tension ceiling
 
-    if (this.tension >= 100) this.state = 'snapped';
+    if (this.tension >= 100 && !sailor) this.state = 'snapped'; // never snaps mid-burst
     else if (this.slackTime > 1.6) this.state = 'escaped';
     else if (this.progress >= 1) this.state = 'landed';
     return this.state;
   }
 
   get colour() {
+    if (this.reelBoost >= 3 && this.tension > 78) return '#ffd94d'; // over the limit, golden
     if (this.tension > 78) return '#ff4b3e';
     // A surge is an amber warning even at low tension, so the line, the
     // bar fill and the SURGING label never disagree (no green + SURGING).
@@ -56,5 +58,5 @@ class LineTension {
     return '#37e08b';
   }
 
-  get danger() { return this.tension > 78; }
+  get danger() { return this.tension > 78 && this.reelBoost < 3; }
 }

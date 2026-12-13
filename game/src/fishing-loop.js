@@ -8,7 +8,7 @@
 // Three bays, rising goals. The light you fed carries into the next bay;
 // the ledger starts fresh against a bigger goal in darker, stronger water.
 const LEVELS = [
-  { name: 'Dawn Bay', goal: 500, seconds: 120, strengthMul: 1,
+  { name: 'Dawn Bay', goal: 300, seconds: 120, strengthMul: 1,
     palette: {} },
   { name: 'Kelp Deep', goal: 900, seconds: 120, strengthMul: 1.15,
     palette: { sky0: '#1d3a5f', sky1: '#c96a5e', sky2: '#f2a65a',
@@ -18,7 +18,7 @@ const LEVELS = [
       sea0: '#2a6f9e', sea1: '#144a7a', sea2: '#0a2650', sea3: '#030d24' } },
 ];
 const ITEM_TYPES = [
-  { type: 'crew', label: 'Strong Sailor', key: '1', price: 120, desc: '20s faster reeling' },
+  { type: 'crew', label: 'Strong Sailor', key: '1', price: 120, desc: '14s burst: haul hard, line cannot snap' },
   { type: 'bomb', label: 'Bomb', key: '2', price: 150, desc: 'Stun 3 at aim · blast heavy junk for +8s' },
   { type: 'clover', label: 'Lucky Clover', key: '3', price: 180, desc: '30s richer / double catches' },
   { type: 'hook', label: 'Hook', key: '4', price: 220, desc: 'Straight-line haul, no tension' },
@@ -86,7 +86,7 @@ class FishingLoop {
       seed: Math.random() * 9,
     }));
     this.school = [];
-    for (let i = 0; i < 8; i++) this.school.push(this.spawnFish(true)); // sparser water: each silhouette matters
+    for (let i = 0; i < 10; i++) this.school.push(this.spawnFish(true)); // 8 +20%: denser, but every shadow is a question
     this.renderPanel();
     this.setHint('Wait for the beam, click in the light to cast.');
   }
@@ -126,8 +126,8 @@ class FishingLoop {
   // Catching inside a fed light pays more: +6% per light level, so
   // feeding the lamp raises prices as well as reach. Shadow pays base.
   applyLightBonus(caught, litLevel) {
-    if (!litLevel) return '';
-    const pct = litLevel * 6;
+    if (litLevel === null || litLevel === undefined) return '';
+    const pct = 25 + litLevel * 6; // revealed in the beam: +25% base, +6% per fed level
     caught.shells = Math.round(caught.shells * (1 + pct / 100));
     return ` +${pct}% light`;
   }
@@ -153,9 +153,9 @@ class FishingLoop {
     this.inventory[type] -= 1;
     sound.wake(); sound.pickup();
     if (type === 'crew') {
-      this.crewTime = 20;
-      if (this.fight) this.fight.reelBoost = 1.6;
-      this.showBanner('Strong sailor aboard!', 'Faster, steadier reeling for 20 seconds', 1.6);
+      this.crewTime = 14;
+      if (this.fight) this.fight.reelBoost = 3.4;
+      this.showBanner('Strong sailor aboard!', '14s burst — hold to reel, tension cannot snap the line', 1.6);
     } else if (type === 'clover') {
       this.luckTime = 30;
       this.showBanner('Lucky clover active!', '30s of richer catches, 45% chance to double', 1.6);
@@ -188,7 +188,7 @@ class FishingLoop {
     const hit = this.school.find((f) => Math.hypot(f.x - shot.x, f.y - shot.y) < 30 + f.species.size * 0.28);
     if (hit) {
       const caught = rollCatch(hit.species, Math.random);
-      const lightBonus = this.applyLightBonus(caught, this.light.contains(hit.x, hit.y) ? this.light.level : 0);
+      const lightBonus = this.applyLightBonus(caught, this.light.contains(hit.x, hit.y) ? this.light.level : null);
       const luck = this.applyLuck(caught) + lightBonus;
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(hit), 1);
@@ -280,7 +280,7 @@ class FishingLoop {
     for (const fish of near) {
       const caught = rollCatch(fish.species, Math.random);
       caught.shells = Math.max(5, Math.round(caught.shells / 2));
-      this.applyLightBonus(caught, this.light.contains(fish.x, fish.y) ? this.light.level : 0);
+      this.applyLightBonus(caught, this.light.contains(fish.x, fish.y) ? this.light.level : null);
       this.applyLuck(caught);
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(fish), 1);
@@ -360,9 +360,9 @@ class FishingLoop {
     if (this.phase === 'bite') {
       sound.hook();
       this.hookedFish = { species: this.incoming.species, x: this.bait.x, y: this.bait.y, dir: this.incoming.dir };
-      this.hookedLitLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : 0;
+      this.hookedLitLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : null;
       const haulKg = (this.incoming.species.minKg + this.incoming.species.maxKg) / 2;
-      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 1.6 : 1, haulKg);
+      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 3.4 : 1, haulKg);
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
@@ -374,7 +374,7 @@ class FishingLoop {
 
   landFish() {
     const caught = rollCatch(this.hookedFish.species, Math.random);
-    const luck = this.applyLuck(caught) + this.applyLightBonus(caught, this.hookedLitLevel || 0);
+    const luck = this.applyLuck(caught) + this.applyLightBonus(caught, this.hookedLitLevel);
     const entry = this.ledger.addCatch(caught);
     const rare = caught.species.rarity === 'rare' || caught.species.rarity === 'legendary';
     sound.caught(rare);
@@ -490,7 +490,7 @@ class FishingLoop {
     this.light.update(dt, time);
     if (this.crewTime > 0) {
       this.crewTime = Math.max(0, this.crewTime - dt);
-      if (this.crewTime === 0 && this.fight) this.fight.reelBoost = 1;
+      if (this.crewTime === 0 && this.fight) { this.fight.reelBoost = 1; this.fight.tension = Math.min(this.fight.tension, 88); }
     }
     if (this.luckTime > 0) this.luckTime = Math.max(0, this.luckTime - dt);
     if (this.phase === 'hook') this.updateHook(dt);
@@ -542,13 +542,13 @@ class FishingLoop {
       const dy = this.bait.y - this.incoming.y;
       const dist = Math.hypot(dx, dy);
       const lit = this.light.contains(this.bait.x, this.bait.y);
-      const speed = lit ? 150 : 62;
+      const speed = lit ? 205 : 62; // beam stirs them: lit fish rush the bait
       if (dist > 14) {
         this.incoming.x += (dx / dist) * speed * dt;
         this.incoming.y += (dy / dist) * speed * dt;
         this.incoming.dir = dx >= 0 ? 1 : -1;
       } else if (this.waitTimer > 0.35) {
-        const windowTotal = lit ? 1.15 : 0.8;
+        const windowTotal = lit ? 1.35 : 0.8;
         this.bite = { x: this.bait.x, y: this.bait.y, windowLeft: windowTotal, windowTotal };
         this.phase = 'bite';
         sound.bite();
@@ -601,7 +601,7 @@ class FishingLoop {
     }
     if (this.incoming) {
       drawFish(ctx, this.incoming, this.incoming.x, this.incoming.y, this.incoming.dir,
-        this.light.contains(this.incoming.x, this.incoming.y) || this.phase === 'bite', time, this.phase === 'bite');
+        this.light.contains(this.incoming.x, this.incoming.y), time, false);
     }
     renderer.drawItems(this, time);
     renderer.drawAim(this);

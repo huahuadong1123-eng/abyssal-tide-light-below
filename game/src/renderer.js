@@ -146,8 +146,33 @@ function drawCreature(ctx, fish, x, y, dir, lit, time, hooked = false) {
   ctx.restore();
 }
 
+// Outside the beam everything is the same question: one uniform shadow
+// with a "?", whatever it really is — sprat, turtle, rock or Crownfish.
+// Only the light reveals what you are looking at.
+function drawUnknown(ctx, x, y, dir, time) {
+  const len = 58;
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 2 + x * 0.04) * 3);
+  ctx.scale(dir, 1);
+  ctx.fillStyle = 'rgba(10,24,44,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(-len * 0.42, 0);
+  ctx.lineTo(-len * 0.72, -len * 0.3);
+  ctx.lineTo(-len * 0.66, 0);
+  ctx.lineTo(-len * 0.72, len * 0.3);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 0, len * 0.52, len * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(dir, 1); // keep the ? readable either way
+  ctx.fillStyle = 'rgba(190,220,250,0.85)';
+  ctx.font = `800 ${Math.round(len * 0.44)}px Georgia, serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('?', 0, 1 + Math.sin(time * 3 + x) * 1.5);
+  ctx.restore();
+}
+
 function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   const s = fish.species ? fish.species : fish;
+  if (!lit && !hooked) return drawUnknown(ctx, x, y, dir, time);
   if (['turtle','seahorse','shrimp','crab','sack','rock','jelly'].includes(s.shape)) return drawCreature(ctx, fish, x, y, dir, lit, time, hooked);
   // The fish on the line is the hero of every frame: a guaranteed hero size
   // (about a quarter of the canvas wide) whatever the species, ringed in
@@ -681,7 +706,7 @@ class CanvasRenderer {
         // zone; a surge at safe tension is an amber warning, not an alarm.
         ctx.fillStyle = state.fight.danger ? '#ff6b5e' : '#ffb02e';
         ctx.font = '800 13px system-ui, sans-serif';
-        ctx.fillText(state.fight.danger ? 'RELEASE!' : 'SURGING', mx + 6, my + bh / 2 + 33);
+        ctx.fillText(state.crewTime > 0 ? 'SAILOR!' : state.fight.danger ? 'RELEASE!' : 'SURGING', mx + 6, my + bh / 2 + 33);
       }
     }
   }

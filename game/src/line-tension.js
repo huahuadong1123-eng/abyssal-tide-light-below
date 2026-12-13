@@ -54,7 +54,7 @@ class LineTension {
   }
 
   get colour() {
-    if (this.reelBoost >= 3 && this.tension > this.tensionCap - 22) return '#ffd94d'; // over the limit, golden
+    if (this.reelBoost >= 3 && this.tension > this.tensionCap) return '#ffd94d'; // only past the cap, golden
     if (this.tension > this.tensionCap - 22) return '#ff4b3e';
     // A surge is an amber warning even at low tension, so the line, the
     // bar fill and the SURGING label never disagree (no green + SURGING).

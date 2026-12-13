@@ -313,7 +313,7 @@ class FishingLoop {
       return;
     }
     const centre = this.bait || this.aim;
-    if (!centre) { this.setHint('Aim at the water first, then press 2.'); return; }
+    if (!centre || centre.y < VIEW.surfaceY + 6) { this.setHint('Aim at the water first, then press 2.'); return; } // sky aim never spends a bomb
     this.inventory.bomb -= 1;
     sound.wake(); sound.boom();
     this.burst(centre.x, centre.y, 'rgba(255,170,80,0.95)', 42, 190);
@@ -502,7 +502,7 @@ class FishingLoop {
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
     sound.wake();
     sound.coins();
-    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold`, 1.8);
+    this.showBanner(`+${formatShells(total)} credited`, `${count} fish sold`, 1.8);
     this.setHint(`Sold ${count} fish for ${formatShells(total)}.`);
     this.noteGoal();
     this.renderPanel();
@@ -540,7 +540,7 @@ class FishingLoop {
     this.light.update(dt, time);
     if (this.crewTime > 0) {
       this.crewTime = Math.max(0, this.crewTime - dt);
-      if (this.crewTime === 0 && this.fight) { this.fight.reelBoost = 1; this.fight.tension = Math.min(this.fight.tension, this.fight.tensionCap - 12); }
+      if (this.crewTime === 0 && this.fight) { this.fight.reelBoost = 1; this.fight.tension = Math.min(this.fight.tension, 88); } // expiry fall-back, no instant snap
     }
     if (this.luckTime > 0) this.luckTime = Math.max(0, this.luckTime - dt);
     if (this.phase === 'hook') this.updateHook(dt);
@@ -651,7 +651,7 @@ class FishingLoop {
     }
     if (this.incoming) {
       drawFish(ctx, this.incoming, this.incoming.x, this.incoming.y, this.incoming.dir,
-        this.light.contains(this.incoming.x, this.incoming.y), time, false);
+        this.phase === 'bite' || this.light.contains(this.incoming.x, this.incoming.y), time, false); // bite reveals
     }
     renderer.drawItems(this, time);
     renderer.drawAim(this);

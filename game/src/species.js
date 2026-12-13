@@ -109,7 +109,7 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
     const base = s.rarity === 'legendary' ? 0.35 : s.rarity === 'rare' ? 0.7
       : s.rarity === 'junk' ? 0.55 : s.id === 'mystery-sack' ? 0.32
       : s.rarity === 'uncommon' ? 0.9 : 1;
-    const drawn = s.rarity === 'common' ? 1 : 1 + Math.min(lightLevel, 15) * 0.07;
+    const drawn = ['uncommon','rare','legendary'].includes(s.rarity) ? 1 + Math.min(lightLevel, 15) * 0.07 : 1; // junk/common never drawn by light
     return closeness * base * drawn;
   });
   let pick = roll * weights.reduce((a, b) => a + b, 0);
@@ -124,7 +124,7 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
 // adds one level, an uncommon two, a rare lanternfish three, and the
 // legendary Crownfish four — so a great catch is a real decision.
 const OFFER_GAIN = { junk: 0, common: 1, uncommon: 2, rare: 3, legendary: 4 };
-function offerGain(species) { return OFFER_GAIN[species.rarity] || 1; }
+function offerGain(species) { return OFFER_GAIN[species.rarity] ?? 1; } // junk is 0, not 1
 
 function rollCatch(species, roll) {
   const shells = Math.round(species.minShells + roll() * (species.maxShells - species.minShells));

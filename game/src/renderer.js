@@ -702,12 +702,11 @@ class CanvasRenderer {
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.font = '800 11px system-ui, sans-serif';
       ctx.fillText(`${Math.round(state.fight.progress * 100)}% in`, mx + 6, my + bh / 2 + 17);
-      if (state.fight.surge > 0) {
-        // Colour, fill and label must agree: red RELEASE only in the danger
-        // zone; a surge at safe tension is an amber warning, not an alarm.
-        ctx.fillStyle = state.fight.danger ? '#ff6b5e' : '#ffb02e';
+      const sailorOver = state.crewTime > 0 && tension > cap;
+      if (sailorOver || state.fight.danger || state.fight.surge > 0) {
+        ctx.fillStyle = sailorOver ? '#ffd94d' : state.fight.danger ? '#ff6b5e' : '#ffb02e';
         ctx.font = '800 13px system-ui, sans-serif';
-        ctx.fillText(state.crewTime > 0 ? 'SAILOR!' : state.fight.danger ? 'RELEASE!' : 'SURGING', mx + 6, my + bh / 2 + 33);
+        ctx.fillText(sailorOver ? 'SAILOR!' : state.fight.danger ? 'RELEASE!' : 'SURGING', mx + 6, my + bh / 2 + 33);
       }
     }
   }

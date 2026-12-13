@@ -9,15 +9,17 @@
   the light; outside it they are dark silhouettes — and beyond the cone,
   a giant crowned legend drifts with one amber eye open, watching.
 
-  Sweep the beam with the mouse or A/D — the light itself is your aim.
+  The beam patrols on its own lighthouse frequency — time your cast to it.
   Cast into it, strike on the bite ring, read the tension as the fish
   surges: amber means ease off, red means RELEASE. Then the choice that
   drives the whole game: sell each catch for shells, or offer it to the
   lamp. Quality feeds the light: common +1 level, uncommon +2, rare +3,
   the legendary Crownfish +4. Three bays — Dawn Bay, Kelp Deep, Crown
   Abyss — with rising goals and darker, stronger water; the light you fed
-  carries over. Floating pickups drift by: a bomb to blast a school into
-  the hold, a strong sailor who hauls faster for 20 seconds, a tide clock.
+  carries over. Each bay runs two full minutes: reaching the goal starts an overage
+  chase, never an early stop. Pickups go into your pack for manual use
+  (1 sailor, 2 bomb, 3 lucky clover, 4 straight-line hook), and after
+  every level the harbour shop sells all four for banked shells.
   Six species from Ember Sprat to the Crownfish at 500m, and a ledger that
   never goes backwards.
 
@@ -113,6 +115,30 @@
   #modal-card button:disabled { opacity: .45; cursor: default; }
   #modal-sell { background: #2fb7a5; color: #04231f; }
   #modal-offer { background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
+
+  #items-line { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  #items-line button { border: 0; border-radius: 7px; padding: 5px 6px; font: 700 11px system-ui, sans-serif; background: rgba(255,176,46,.92); color: #3a2400; cursor: pointer; white-space: nowrap; }
+  #items-line span { grid-column: 1 / -1; font-size: 11px; color: #9fc3e8; }
+  #shop { position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,10,24,.62); z-index: 6; }
+  #shop.open { display: grid; }
+  #shop-card { width: min(560px, 94vw); background: linear-gradient(165deg, #1b3a66, #0a1c38); border: 2px solid rgba(255,205,110,.85); border-radius: 18px; padding: 22px; box-shadow: 0 30px 90px rgba(0,0,0,.65); }
+  #shop-title { font-family: Georgia, serif; font-size: 30px; color: #ffe9b0; text-align: center; margin-bottom: 8px; }
+  #shop-body { font-size: 14.5px; line-height: 1.55; color: #e6f0ff; text-align: center; margin-bottom: 16px; }
+  #shop-items { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  #shop-items button { border: 1px solid rgba(255,205,110,.55); border-radius: 12px; padding: 12px; background: rgba(255,255,255,.07); color: #eef4ff; cursor: pointer; display: grid; gap: 3px; text-align: left; font: 600 13px system-ui, sans-serif; }
+  #shop-items button b { color: #ffe9b0; font-size: 15px; }
+  #shop-items button em { color: #ffd98f; font-style: normal; font-weight: 800; }
+  #shop-items button:disabled { opacity: .42; cursor: default; }
+  #shop-continue { width: 100%; border: 0; border-radius: 10px; padding: 13px; font: 800 15px system-ui, sans-serif; cursor: pointer; background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
+
+  #panel { gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+  #score { padding: 8px 10px; }
+  #day-total { font-size: 24px; }
+  #latest { padding: 5px 9px; }
+  #hint { min-height: 27px; font-size: 11.5px; }
+  #hold-list { min-height: 34px; }
+  #guide { gap: 2px 8px; }
+  .big { padding: 6px; }
 </style>
 </head>
 <body>
@@ -127,12 +153,12 @@
       <div id="goal-track"><div id="goal-bar"></div></div>
       <div id="goal-line">Goal 800 shells</div>
     </section>
-    <div class="stat"><b id="level-line">Level 1/3 · Dawn Bay</b><span id="timer">3:00</span></div>
+    <div class="stat"><b id="level-line">Level 1/3 · Dawn Bay</b><span id="timer">2:00</span></div>
     <div id="items-line" class="stat"></div>
     <div class="stat"><span>Banked · Hold</span><b><span id="banked">0 shells</span> · <span id="hold-value">0 shells</span></b></div>
     <div class="stat"><span id="light-level">Tide-light Lv 0/8</span><b id="light-note">offer fish to deepen</b></div>
     <section id="latest"><strong>No catch yet</strong><span>Cast into the light.</span></section>
-    <p id="hint">Sweep the beam with mouse or A/D, click in the light to cast.</p>
+    <p id="hint">The lighthouse patrols on its own. Wait for the beam, click in the light to cast; use items with 1/2/3/4.</p>
     <h2>Hold — sell or offer each fish</h2>
     <ul id="hold-list"></ul>
     <h2>Bay guide — deeper, richer</h2>
@@ -153,6 +179,14 @@
       <button id="modal-sell">Sell this fish</button>
       <button id="modal-offer">Offer to the light</button>
     </div>
+  </div>
+</div>
+<div id="shop" role="dialog" aria-modal="true">
+  <div id="shop-card">
+    <div id="shop-title">Harbour Shop</div>
+    <p id="shop-body"></p>
+    <div id="shop-items"></div>
+    <button id="shop-continue" type="button">Next level</button>
   </div>
 </div>
 <!-- Plain scripts in dependency order: ES modules are blocked on file://,

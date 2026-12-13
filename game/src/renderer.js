@@ -596,7 +596,7 @@ class CanvasRenderer {
     ctx.fillText(lit ? `${Math.round(depthAtY(y))}m — cast here` : `${Math.round(depthAtY(y))}m — outside the light`, x, y - 26);
   }
 
-  // Floating pickups: bomb, strong-sailor ring, tide clock. Bobbing in a
+  // Floating pickups: sailor, bomb, lucky clover, hook. Bobbing in a
   // glowing bubble so they read as loot, with a plain label underneath.
   drawItems(state, time) {
     const ctx = this.ctx;
@@ -626,11 +626,19 @@ class CanvasRenderer {
           ctx.strokeStyle = i % 2 ? '#f4ead8' : '#e85d3a';
           ctx.beginPath(); ctx.arc(x, y, 11, i * Math.PI / 2 + 0.2, (i + 1) * Math.PI / 2 - 0.2); ctx.stroke();
         }
-      } else {
-        ctx.fillStyle = '#f4ead8';
-        ctx.beginPath(); ctx.arc(x, y, 12.5, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#274b73'; ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 8); ctx.moveTo(x, y); ctx.lineTo(x + 6, y + 3); ctx.stroke();
+      } else if (item.type === 'clover') {
+        ctx.fillStyle = '#35c759';
+        for (const [dx, dy] of [[-6,-6],[6,-6],[-6,4],[6,4]]) {
+          ctx.beginPath(); ctx.arc(x + dx, y + dy, 6.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#1d7a38'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(x, y + 6); ctx.quadraticCurveTo(x + 2, y + 14, x + 7, y + 17); ctx.stroke();
+      } else { // hook
+        ctx.strokeStyle = '#e8f1ff'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, y - 14); ctx.lineTo(x, y + 5);
+        ctx.quadraticCurveTo(x, y + 15, x - 9, y + 12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 9, y + 12); ctx.lineTo(x - 13, y + 4); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 16, 3.6, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.fillStyle = '#fff7d6';
       ctx.font = '800 11px system-ui, sans-serif';
@@ -638,6 +646,27 @@ class CanvasRenderer {
       ctx.fillText(item.label, x, y + 36);
       ctx.restore();
     }
+  }
+
+
+  // The straight-line hook shot: rope from the rod tip to the flying hook.
+  drawHookShot(state, time) {
+    const shot = state.hookShot;
+    if (!shot) return;
+    const ctx = this.ctx;
+    const tip = this.rodTip(time);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(240,248,255,0.95)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(shot.x, shot.y); ctx.stroke();
+    ctx.translate(shot.x, shot.y);
+    ctx.rotate(Math.atan2(shot.vy, shot.vx) + Math.PI / 2);
+    ctx.strokeStyle = '#ffe98a'; ctx.lineWidth = 3.6; ctx.lineCap = 'round';
+    ctx.shadowColor = '#ffd94d'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, 5);
+    ctx.quadraticCurveTo(0, 15, -9, 12); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-9, 12); ctx.lineTo(-13, 4); ctx.stroke();
+    ctx.restore();
   }
 
   drawParticles(particles) {

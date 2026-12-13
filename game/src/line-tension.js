@@ -46,7 +46,9 @@ class LineTension {
 
   get colour() {
     if (this.tension > 78) return '#ff4b3e';
-    if (this.tension > 52) return '#ffb02e';
+    // A surge is an amber warning even at low tension, so the line, the
+    // bar fill and the SURGING label never disagree (no green + SURGING).
+    if (this.tension > 52 || this.surge > 0) return '#ffb02e';
     return '#37e08b';
   }
 

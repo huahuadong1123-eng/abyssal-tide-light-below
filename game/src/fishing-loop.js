@@ -771,6 +771,7 @@ class FishingLoop {
     el('catch-count').textContent = String(L.catchCount);
     const leftShells = L.poolValue - this.levelDef.goal;
     el('remaining-shells').textContent = leftShells >= 0 ? `${formatShells(leftShells)} left` : `${formatShells(-leftShells)} to go`;
+    el('day-haul').textContent = formatShells(L.cumulativeValue); // today's haul value, never goes backwards
     el('goal-bar').style.width = `${Math.min(100, (L.poolValue / this.levelDef.goal) * 100)}%`;
     el('level-line').textContent = `Level ${this.levelIndex + 1}/${LEVELS.length} · ${this.levelDef.name}`;
     el('item-bar').innerHTML = ITEM_TYPES.map((def) => {

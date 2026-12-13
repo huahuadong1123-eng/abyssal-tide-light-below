@@ -219,23 +219,43 @@
   #shop-owner>div{background:rgba(255,255,255,.07);border:1px solid rgba(255,205,110,.4);border-radius:14px;padding:10px 13px;position:relative}
   #shop-owner>div:before{content:"";position:absolute;left:-9px;top:34px;width:16px;height:16px;background:inherit;border-left:1px solid rgba(255,205,110,.4);border-bottom:1px solid rgba(255,205,110,.4);transform:rotate(45deg)}
   #shop-owner svg{position:absolute;left:-34px;top:-168px;width:238px;height:238px;z-index:1;border-radius:0;background:none;border:0;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+
+  /* Compact right rail: timer top-right, slim mission, hold takes the rest */
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;flex:none}
+  #timer{font-size:20px;font-weight:800;color:#fff;background:rgba(255,205,110,.16);border:1px solid rgba(255,205,110,.55);border-radius:99px;padding:3px 12px;line-height:1.25}
+  #timer.low{color:#ff7a6b;border-color:rgba(255,122,107,.7)}
+  .panel-box.profile{padding:7px 10px;gap:2px}
+  .panel-box.mission{padding:7px 10px;gap:4px}
+  .panel-box.mission #catch-count{font-size:22px}
+  .panel-box.mission #remaining-shells{font-size:17px;font-weight:800;color:#ffe9b0;white-space:nowrap}
+  .panel-box.mission #goal-track{margin-top:4px;height:6px}
+  .panel-box.mission #latest{padding:4px 8px}
+  .panel-box.mission #latest strong{font-size:12.5px}
+  .panel-box.mission #hint{font-size:11px;line-height:1.3}
+  .panel-box.light-hold{flex:1 1 auto;min-height:0}
+  #hold-list{gap:4px;min-height:0}
+  #hold-list li{padding:5px 8px;gap:1px}
+  #hold-list .actions{margin-top:2px}
+
+  #hold-list li{grid-template-columns:1fr auto;align-items:baseline}
+  #hold-list .fish-name{font-size:12.5px}
+  #hold-list .fish-meta{font-size:11px;text-align:right}
+  #hold-list .actions{grid-column:1/-1}
+  #hold-list button{padding:3px 7px;font-size:11px}
 </style>
 </head>
 <body>
 <main id="app">
   <div id="stage"><canvas id="sea" width="1000" height="720"></canvas><nav id="item-bar" aria-label="items"></nav></div>
   <aside id="panel">
-    <h1>ABYSSAL TIDE<small>THE LIGHT BELOW</small></h1>
+    <div class="panel-head"><h1>ABYSSAL TIDE<small>THE LIGHT BELOW</small></h1><span id="timer">2:00</span></div>
     <section class="panel-box profile"><h2>Angler</h2>
       <div class="stat"><span id="stats-line">Strength Lv 0 · Endurance Lv 0</span><b></b></div>
-      <div class="stat"><span id="wallet-line">Carried in 0 shells</span><b></b></div>
-      <div class="stat"><span>Banked · Hold</span><b><span id="banked">0 shells</span> · <span id="hold-value">0 shells</span></b></div>
     </section>
     <section class="panel-box mission"><h2>Mission</h2>
-      <div class="stat"><b id="level-line">Level 1/3 · Dawn Bay</b><span id="timer">2:00</span></div>
-      <section id="score"><div class="row"><span class="label">Fish caught</span><span id="catch-count">0</span></div>
-      <div class="label" style="margin-top:8px">Day total</div><div id="day-total">0 shells</div>
-      <div id="goal-track"><div id="goal-bar"></div></div><div id="goal-line">Goal 300 shells</div></section>
+      <div class="stat"><b id="level-line">Level 1/3 · Dawn Bay</b></div>
+      <section id="score"><div class="row"><span class="label">Caught <span id="catch-count">0</span></span><span id="remaining-shells">300 shells to go</span></div>
+      <div id="goal-track"><div id="goal-bar"></div></div></section>
       <section id="latest"><strong>No catch yet</strong><span>Cast into the light.</span></section><p id="hint">Wait for the beam, click in the light to cast.</p>
     </section>
     <section class="panel-box light-hold"><h2>Tide-light · Hold</h2>
@@ -244,13 +264,6 @@
       <button id="sell-all" class="big">Sell all in hold (S)</button>
       <button id="restart" class="big ghost">Restart run (R)</button>
     </section>
-    <section class="panel-box guide-box"><h2>Guide · deeper, richer</h2><div id="guide">
-      <span><b>Ember Sprat</b> 10–90m</span><span><b>Tideglass</b> 60–180m</span>
-      <span><b>Kelp Runner</b> 120–260m</span><span><b>Moonfin</b> 180–340m</span>
-      <span><b>Lanternfish</b> 280–440m</span><span><b>Crownfish</b> 370–500m</span>
-      <span><b>Turtle·Seahorse</b> rich</span><span><b>Shrimp·Crab</b> small</span>
-      <span><b>Mystery Sack</b> gamble</span><span><b>Rock·Jelly</b> heavy junk</span>
-    </div></section>
   </aside>
 </main>
 <div id="modal" role="dialog" aria-modal="true">

@@ -259,16 +259,8 @@ class FishingLoop {
     const pool = this.carryIn + (this.settledBanked || 0);
     el('shop-title').textContent = 'Harbour Shop';
     el('shop-body').textContent = this.won
-      ? 'Carried in {carry} + caught & sold {earned} = {pool}; goal {goal} paid out, {wallet} carry on. Spend them here and they are gone.'
-        .replace('{carry}', formatShells(this.carryIn))
-        .replace('{earned}', formatShells(this.settledBanked || 0))
-        .replace('{pool}', formatShells(pool))
-        .replace('{goal}', formatShells(this.levelDef.goal))
-        .replace('{wallet}', formatShells(this.wallet))
-      : 'Pool {pool} of {goal} goal — short. Your {wallet} carried shells stay yours; buy help and retry.'
-        .replace('{pool}', formatShells(pool))
-        .replace('{goal}', formatShells(this.levelDef.goal))
-        .replace('{wallet}', formatShells(this.wallet));
+      ? `${formatShells(this.wallet)} left — shells can carry to the next level.`
+      : `${formatShells(this.wallet)} left — buy some help and retry.`;
     const box = el('shop-items');
     box.innerHTML = '';
     for (const def of ITEM_TYPES) {
@@ -510,7 +502,7 @@ class FishingLoop {
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
     sound.wake();
     sound.coins();
-    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — pool ${formatShells(this.ledger.poolValue)} of ${formatShells(this.levelDef.goal)} goal`, 1.8);
+    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold`, 1.8);
     this.setHint(`Sold ${count} fish for ${formatShells(total)}.`);
     this.noteGoal();
     this.renderPanel();
@@ -677,7 +669,7 @@ class FishingLoop {
       const last = this.levelIndex >= LEVELS.length - 1;
       renderer.drawBanner(
         this.won ? (last ? 'EVERY BAY IS LIT' : `LEVEL ${this.levelIndex + 1} CLEAR`) : 'THE TIDE TURNS',
-        `${this.ledger.catchCount} fish · day total ${formatShells(this.ledger.cumulativeValue)} · goal ${formatShells(this.levelDef.goal)} — ${this.won && !last ? 'press N' : 'press R'}`,
+        `${this.ledger.catchCount} fish — ${this.won && !last ? 'press N' : 'press R'}`,
       );
     }
   }
@@ -694,8 +686,8 @@ class FishingLoop {
   renderPanel() {
     const L = this.ledger;
     el('catch-count').textContent = String(L.catchCount);
-    el('day-total').textContent = formatShells(L.cumulativeValue);
-    el('goal-line').textContent = `Pool ${formatShells(L.poolValue)} of ${formatShells(this.levelDef.goal)} goal${L.poolValue > this.levelDef.goal ? ` · ${formatShells(L.poolValue - this.levelDef.goal)} carries on` : ''}`;
+    const leftShells = L.poolValue - this.levelDef.goal;
+    el('remaining-shells').textContent = leftShells >= 0 ? `${formatShells(leftShells)} left` : `${formatShells(-leftShells)} to go`;
     el('goal-bar').style.width = `${Math.min(100, (L.poolValue / this.levelDef.goal) * 100)}%`;
     el('level-line').textContent = `Level ${this.levelIndex + 1}/3 · ${this.levelDef.name}`;
     el('item-bar').innerHTML = ITEM_TYPES.map((def) => {
@@ -709,10 +701,7 @@ class FishingLoop {
     for (const b of el('item-bar').querySelectorAll('[data-item]')) {
       b.onclick = () => this.useItem(b.dataset.item);
     }
-    el('wallet-line').textContent = `Carried in ${formatShells(this.carryIn)}`;
     el('stats-line').textContent = `Strength Lv ${this.stats.strength} · Endurance Lv ${this.stats.endurance}`;
-    el('banked').textContent = formatShells(L.shellsBanked);
-    el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
     el('light-note').textContent = this.light.level >= this.light.maxLevel
       ? 'full yield' : this.light.level >= 15 ? 'beam full · feed for yield' : 'offer fish to widen';

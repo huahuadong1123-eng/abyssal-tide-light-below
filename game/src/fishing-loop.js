@@ -33,6 +33,33 @@ const ITEM_ICONS = {
 };
 
 
+// Hold-card portrait: a small species-coloured icon so each catch is
+// recognisable at a glance in the rail, junk included.
+function speciesIcon(s) {
+  const b=s.body, belly=s.belly, f=s.fin;
+  const eye='<circle cx="37" cy="19" r="2.2" fill="#10243f"/><circle cx="37.8" cy="18.2" r=".7" fill="#fff"/>';
+  let art='';
+  if (s.shape==='turtle') art=`<ellipse cx="23" cy="23" rx="16" ry="11" fill="${b}"/><ellipse cx="23" cy="23" rx="10" ry="7" fill="${belly}"/><path d="M16 17l7 6 7-6M16 29l7-6 7 6" stroke="${f}" stroke-width="2" fill="none"/><circle cx="42" cy="20" r="5" fill="${b}"/>${eye}<path d="M10 32l-5 5M34 32l5 5" stroke="${f}" stroke-width="4" stroke-linecap="round"/>`;
+  else if (s.shape==='seahorse') art=`<path d="M30 5c7 1 9 8 4 12l-6 5c6 1 8 7 4 11-5 5-14 2-14-4 0-4 4-6 7-4-2 3 1 6 4 4 2-2 0-5-3-6l6-8c-5 1-9-2-9-6 0-3 3-5 7-4z" fill="${b}"/><path d="M24 12l-7-3 3 7M25 22l-8 1 6 5" fill="${f}"/><circle cx="31" cy="10" r="2" fill="#10243f"/>`;
+  else if (s.shape==='shrimp') art=`<path d="M8 10c14-6 30 2 31 14 1 9-7 15-15 12-6-2-7-10-2-13" fill="none" stroke="${b}" stroke-width="8" stroke-linecap="round"/><path d="M16 8l3 9M26 9l1 10M35 15l-4 8" stroke="${f}" stroke-width="2.4"/><path d="M8 10L2 4M10 8l-3-6" stroke="${f}" stroke-width="2" stroke-linecap="round"/><circle cx="11" cy="13" r="2" fill="#10243f"/>`;
+  else if (s.shape==='crab') art=`<ellipse cx="24" cy="25" rx="14" ry="9" fill="${b}"/><ellipse cx="24" cy="27" rx="8" ry="5" fill="${belly}"/><circle cx="7" cy="15" r="6" fill="${b}"/><circle cx="41" cy="15" r="6" fill="${b}"/><path d="M12 31l-8 6M36 31l8 6M14 34l-5 6M34 34l5 6" stroke="${f}" stroke-width="3" stroke-linecap="round"/><circle cx="19" cy="20" r="2.2" fill="#10243f"/><circle cx="29" cy="20" r="2.2" fill="#10243f"/>`;
+  else if (s.shape==='sack') art=`<path d="M18 12h12l-3 6c7 3 10 8 9 13-1 7-7 10-12 10S13 38 12 31c-1-5 2-10 9-13z" fill="${b}"/><path d="M18 12c2-5 10-5 12 0M20 19h8" stroke="${f}" stroke-width="3" fill="none" stroke-linecap="round"/><text x="24" y="34" text-anchor="middle" font-size="15" font-weight="800" fill="${belly}">?</text>`;
+  else if (s.shape==='rock') art=`<path d="M6 32l6-16 13-8 13 7 5 17z" fill="${b}"/><path d="M12 16l13 8 13-9M25 24l-3 13" stroke="${f}" stroke-width="2.4" fill="none"/><path d="M14 28l7-3M31 30l6-2" stroke="${belly}" stroke-width="2.4" stroke-linecap="round"/>`;
+  else if (s.shape==='jelly') art=`<path d="M9 24c0-10 7-17 15-17s15 7 15 17c-5-3-10-3-15 0-5-3-10-3-15 0z" fill="${b}"/><path d="M14 26c-2 5 2 7 0 12M24 27c-2 5 2 7 0 12M34 26c-2 5 2 7 0 12" stroke="${f}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="19" cy="17" r="2" fill="#10243f"/><circle cx="29" cy="17" r="2" fill="#10243f"/>`;
+  else {
+    const tall={slender:8,sleek:9,long:7,round:12,deep:13,regal:12}[s.shape]||10;
+    const marks={stripe:`<path d="M14 13c4 6 4 12 0 18" stroke="${f}" stroke-width="3.4" fill="none"/>`,
+      bars:`<path d="M16 12v20M23 11v22M30 12v20" stroke="${f}" stroke-width="3"/>`,
+      spots:`<circle cx="17" cy="18" r="2.4" fill="${f}"/><circle cx="25" cy="26" r="2.4" fill="${f}"/><circle cx="30" cy="16" r="2" fill="${f}"/>`,
+      moon:`<path d="M28 12a9 9 0 1 0 0 20 11 11 0 1 1 0-20z" fill="${belly}"/>`,
+      lantern:`<path d="M36 12c3-5 8-6 10-3" stroke="${f}" stroke-width="2.4" fill="none"/><circle cx="46" cy="10" r="3.4" fill="#ffe98a"/>`,
+      crown:`<path d="M27 7l3-5 4 5 4-6 3 8H28z" fill="#ffd94d"/>`}[s.mark]||'';
+    art=`<path d="M10 22L2 ${22-tall}v${tall*2}z" fill="${f}"/><ellipse cx="27" cy="22" rx="19" ry="${tall}" fill="${b}"/><ellipse cx="29" cy="${22+tall*.38}" rx="14" ry="${tall*.48}" fill="${belly}" opacity=".85"/><path d="M22 ${22-tall+2}l6-6 4 7z" fill="${f}"/>${marks}${eye}`;
+  }
+  return `<svg viewBox="0 0 48 44" role="img" aria-label="${s.name}">${art}</svg>`;
+}
+
+
 // Shop attributes: permanent for the run, bought with carried shells.
 // Strength hauls faster on every cast; Endurance raises the tension cap
 // and literally lengthens the tension bar.
@@ -720,8 +747,7 @@ class FishingLoop {
     }
     for (const fish of [...L.hold].reverse()) {
       const li = document.createElement('li');
-      li.innerHTML = `<span class="fish-name">${fish.species.name}</span>
-        <span class="fish-meta">${fish.kg} kg · ${formatShells(fish.shells)}</span>`;
+      li.innerHTML = `<span class="fish-icon" aria-hidden="true">${speciesIcon(fish.species)}</span><span class="fish-info"><span class="fish-name">${fish.species.name}</span><span class="fish-meta">${fish.kg} kg · ${formatShells(fish.shells)}</span></span>`;
       const sell = document.createElement('button');
       sell.textContent = 'Sell';
       sell.onclick = () => this.sellFish(fish.id);

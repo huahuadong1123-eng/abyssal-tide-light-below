@@ -1,0 +1,54 @@
+// LineTension: the fight on the line. Hold to reel: progress rises, but so
+// does tension, and the fish surges in bursts you must read. Release to let
+// tension fall while the fish takes line back. Snap at full tension; a long
+// slack line lets the fish shake free.
+export class LineTension {
+  constructor(strength) {
+    this.strength = strength;
+    this.tension = 18;
+    this.progress = 0;
+    this.slackTime = 0;
+    this.time = 0;
+    this.surge = 0;
+    this.nextSurge = 1.2;
+    this.state = 'fighting'; // fighting | landed | snapped | escaped
+  }
+
+  update(dt, reeling) {
+    if (this.state !== 'fighting') return this.state;
+    this.time += dt;
+    this.nextSurge -= dt;
+    if (this.nextSurge <= 0) {
+      this.surge = 0.7 + Math.random() * 0.8;
+      this.nextSurge = 1.1 + Math.random() * 1.6;
+    }
+    if (this.surge > 0) this.surge = Math.max(0, this.surge - dt);
+    const surgePower = this.surge > 0 ? 16 * this.strength : 0;
+
+    if (reeling) {
+      this.progress += dt * 0.26 / this.strength;
+      this.tension += dt * (15 * this.strength + surgePower);
+      this.slackTime = 0;
+    } else {
+      this.progress -= dt * 0.04 * this.strength;
+      this.tension -= dt * 42;
+      if (this.tension < 9) this.slackTime += dt;
+      else this.slackTime = 0;
+    }
+    this.progress = Math.max(0, Math.min(1, this.progress));
+    this.tension = Math.max(0, Math.min(112, this.tension));
+
+    if (this.tension >= 100) this.state = 'snapped';
+    else if (this.slackTime > 1.6) this.state = 'escaped';
+    else if (this.progress >= 1) this.state = 'landed';
+    return this.state;
+  }
+
+  get colour() {
+    if (this.tension > 78) return '#ff4b3e';
+    if (this.tension > 52) return '#ffb02e';
+    return '#37e08b';
+  }
+
+  get danger() { return this.tension > 78; }
+}

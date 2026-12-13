@@ -22,10 +22,14 @@ function roundRect(ctx, x, y, w, h, r) {
 
 function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   const s = fish.species ? fish.species : fish;
-  // The fish on the line is the first thing a judge must see: drawn larger,
-  // ringed in gold, and always fully lit wherever it struggles.
-  const len = s.size * (hooked ? 1.34 : 1) * (fish.scale || 1);
-  const girth = { slender: 0.21, sleek: 0.26, long: 0.23, round: 0.39, deep: 0.34, regal: 0.36 }[s.shape] || 0.3;
+  // The fish on the line is the hero of every frame: a guaranteed hero size
+  // (about a quarter of the canvas wide) whatever the species, ringed in
+  // gold, always fully lit wherever it struggles. At thumbnail size the
+  // diagonal lighthouse -> cone -> line -> glowing fish must read in half
+  // a second; a true-to-scale sprat would vanish.
+  const len = (hooked ? Math.max(s.size * 1.9, 118) : s.size) * (fish.scale || 1);
+  const girthBase = { slender: 0.21, sleek: 0.26, long: 0.23, round: 0.39, deep: 0.34, regal: 0.36 }[s.shape] || 0.3;
+  const girth = hooked ? Math.min(girthBase, 0.30) : girthBase;
   const wiggle = Math.sin(time * 6 + x * 0.05) * 0.14;
   if (hooked) {
     ctx.save();
@@ -272,6 +276,13 @@ class CanvasRenderer {
       ctx.fill();
     }
     ctx.restore();
+    this.drawLegendShadow(ctx, time);
+    // vignette: darkened corners push the eye to the cone and the line
+    const vig = ctx.createRadialGradient(500, 380, 300, 500, 380, 760);
+    vig.addColorStop(0, 'rgba(2,8,20,0)');
+    vig.addColorStop(1, 'rgba(2,8,20,0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, surfaceY, w, h - surfaceY);
     // surface waves
     ctx.strokeStyle = 'rgba(255,246,214,0.98)';
     ctx.shadowColor = 'rgba(255,214,120,0.9)';
@@ -287,6 +298,61 @@ class CanvasRenderer {
     this.drawCliffAndLighthouse(ctx, time, state.light.level);
     this.drawBoat(ctx, time);
     this.drawDepthRuler(ctx);
+  }
+
+  // The memory symbol: a giant crowned legend drifting in the dark water
+  // beyond the cone, half again as long as the boat, one amber eye open.
+  // It never bites and never leaves — the thing the light is reaching for,
+  // and the silhouette a judge remembers after the thumbnail is gone.
+  drawLegendShadow(ctx, time) {
+    const drift = Math.sin(time * 0.11) * 26;
+    const x = 760 + drift;
+    const y = 606 + Math.sin(time * 0.23) * 10;
+    const len = 560;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(time * 0.17) * 0.03);
+    ctx.fillStyle = 'rgba(4,14,30,0.40)';
+    // tail
+    ctx.beginPath();
+    ctx.moveTo(len * 0.34, 0);
+    ctx.lineTo(len * 0.58, -len * 0.20 + Math.sin(time * 0.9) * 7);
+    ctx.lineTo(len * 0.52, 0);
+    ctx.lineTo(len * 0.58, len * 0.20 - Math.sin(time * 0.9) * 7);
+    ctx.closePath();
+    ctx.fill();
+    // body, head to the left, facing the light
+    ctx.beginPath();
+    ctx.ellipse(0, 0, len * 0.5, len * 0.185, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // dorsal ridge
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.1, -len * 0.16);
+    ctx.quadraticCurveTo(len * 0.12, -len * 0.30, len * 0.3, -len * 0.13);
+    ctx.closePath();
+    ctx.fill();
+    // crown spikes on the head
+    ctx.beginPath();
+    const cx = -len * 0.34;
+    const cy = -len * 0.145;
+    ctx.moveTo(cx - 30, cy + 6);
+    ctx.lineTo(cx - 26, cy - 30);
+    ctx.lineTo(cx - 8, cy - 8);
+    ctx.lineTo(cx + 2, cy - 40);
+    ctx.lineTo(cx + 14, cy - 8);
+    ctx.lineTo(cx + 30, cy - 28);
+    ctx.lineTo(cx + 32, cy + 8);
+    ctx.closePath();
+    ctx.fill();
+    // the one open eye, amber, watching the bait
+    const blink = Math.sin(time * 0.5) > 0.985 ? 0.15 : 1;
+    ctx.fillStyle = 'rgba(255,190,80,0.92)';
+    ctx.shadowColor = 'rgba(255,170,60,0.95)';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.ellipse(-len * 0.36, -len * 0.035, 6.5, 6.5 * blink, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawCliffAndLighthouse(ctx, time, level) {

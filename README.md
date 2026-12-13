@@ -4,7 +4,11 @@
 [![rank](https://make.fun/badge/best-fishing-game-20261213-1200/huahuadong1123-eng/abyssal-tide-light-below/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 [![reward](https://make.fun/badge/best-fishing-game-20261213-1200/huahuadong1123-eng/abyssal-tide-light-below/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-ABYSSAL TIDE: THE LIGHT BELOW — the lighthouse beam is the bait. Cast into the golden tide-light where fish show their colours, strike on the bite ring, read the tension as the fish surges, then sell each catch for shells or offer it to the lamp so the light reaches deeper water and richer fish. Reach a day total of 800 shells before the tide timer runs out.
+**ABYSSAL TIDE: THE LIGHT BELOW — the lighthouse beam is the bait.**
+
+One bay at dawn, cut open like an aquarium: a lighthouse on the cliff, a small boat on the surface, and a golden cone of tide-light sweeping down through 500 metres of water. Fish show their colours only inside the light. Outside it they are silhouettes — and beyond the cone a giant crowned legend drifts with one amber eye open, watching your line.
+
+Cast into the light. Strike on the bite ring. Read the tension as the fish surges: amber, ease off; red, RELEASE. Then the choice that drives every run — sell the catch for shells, or offer it to the lamp and watch the light reach deeper, wider, richer water on the very next cast. Six species from Ember Sprat to the Crownfish at 500m, a three-minute tide, an 800-shell day goal, and a ledger that never goes backwards.
 
 ## Play
 

@@ -12,7 +12,7 @@ Cast into the light. Strike on the bite ring. Read the tension as the fish surge
 
 ## Play
 
-Open `game/index.html` in a desktop browser — it runs offline with no build step. Mouse aims and casts, click or SPACE strikes on the bite, hold to reel and release in a surge, S sells the hold, R restarts.
+Open `game/index.html` in a desktop browser — it runs offline with no build step. Move the mouse or A/D to sweep the lighthouse beam, click in the light to cast, click or SPACE strikes on the bite, hold to reel and release in a surge. Offering feeds the light by quality (common +1, uncommon +2, rare +3, Crownfish +4). Three levels — Dawn Bay (800), Kelp Deep (1400), Crown Abyss (2200) — press N after clearing one. Grab floating pickups: B blasts a bomb, the strong sailor reels faster, the clock adds time. S sells the hold, R restarts.
 
 ## Run it
 

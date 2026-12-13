@@ -8,17 +8,30 @@ class LightField {
     this.level = 0;
     this.maxLevel = 8;
     this.pulse = 0;
+    // The beam steers: axisAngle chases targetAngle (mouse aim or A/D keys),
+    // clamped so the cone always rakes down through the water column.
+    this.axisAngle = 0.94;
+    this.targetAngle = 0.94;
   }
 
   get reach() { return 620 + this.level * 46; }
   get halfAngle() { return 0.33 + this.level * 0.024; }
-  get axisAngle() { return 0.94; } // radians below horizontal, down-right
+  steerToward(x, y) {
+    const a = Math.atan2(y - this.lampY, x - this.lampX);
+    this.targetAngle = Math.max(0.42, Math.min(1.28, a));
+  }
 
-  offer() {
-    if (this.level >= this.maxLevel) return false;
-    this.level += 1;
+  nudge(dir) {
+    this.targetAngle = Math.max(0.42, Math.min(1.28, this.targetAngle + dir * 0.09));
+  }
+
+  // Returns how many levels were actually added (0 when already widest).
+  offer(gain = 1) {
+    const added = Math.min(gain, this.maxLevel - this.level);
+    if (added <= 0) return 0;
+    this.level += added;
     this.pulse = 1;
-    return true;
+    return added;
   }
 
   contains(x, y) {
@@ -44,5 +57,7 @@ class LightField {
 
   update(dt) {
     if (this.pulse > 0) this.pulse = Math.max(0, this.pulse - dt * 0.7);
+    // Smooth sweep: the cone glides after the aim instead of snapping.
+    this.axisAngle += (this.targetAngle - this.axisAngle) * Math.min(1, dt * 3.2);
   }
 }

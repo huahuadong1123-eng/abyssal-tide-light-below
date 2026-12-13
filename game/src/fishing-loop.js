@@ -5,8 +5,23 @@
 // sell it for shells or offer it to widen the light. Reach the goal value
 // before the tide timer runs out.
 
-const GOAL_SHELLS = 800;
-const RUN_SECONDS = 180;
+// Three bays, rising goals. The light you fed carries into the next bay;
+// the ledger starts fresh against a bigger goal in darker, stronger water.
+const LEVELS = [
+  { name: 'Dawn Bay', goal: 800, seconds: 180, strengthMul: 1,
+    palette: {} },
+  { name: 'Kelp Deep', goal: 1400, seconds: 210, strengthMul: 1.15,
+    palette: { sky0: '#1d3a5f', sky1: '#c96a5e', sky2: '#f2a65a',
+      sea0: '#2e8f86', sea1: '#17617a', sea2: '#0d3358', sea3: '#051631' } },
+  { name: 'Crown Abyss', goal: 2200, seconds: 240, strengthMul: 1.3,
+    palette: { sky0: '#141c3f', sky1: '#7a4a7c', sky2: '#e8836b',
+      sea0: '#2a6f9e', sea1: '#144a7a', sea2: '#0a2650', sea3: '#030d24' } },
+];
+const ITEM_TYPES = [
+  { type: 'bomb', label: 'BOMB' },
+  { type: 'crew', label: 'SAILOR' },
+  { type: 'clock', label: '+20s' },
+];
 
 const canvas = document.getElementById('sea');
 const renderer = new CanvasRenderer(canvas);
@@ -15,17 +30,28 @@ const el = (id) => document.getElementById(id);
 
 class FishingLoop {
   constructor() {
-    this.reset();
+    this.levelIndex = 0;
+    this.reset(0);
     this.aim = null;
     this.holding = false;
     this.last = performance.now();
     requestAnimationFrame((t) => this.frame(t));
   }
 
-  reset() {
+  get levelDef() { return LEVELS[this.levelIndex]; }
+
+  reset(levelIndex = this.levelIndex, keepLight = false) {
+    this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
+    const carried = keepLight && this.light ? this.light.level : 0;
     this.light = new LightField(VIEW.lampX, VIEW.lampY);
-    this.ledger = new HaulLedger(GOAL_SHELLS);
-    this.timeLeft = RUN_SECONDS;
+    this.light.level = carried;
+    this.ledger = new HaulLedger(this.levelDef.goal);
+    this.timeLeft = this.levelDef.seconds;
+    this.items = [];
+    this.itemTimer = 5;
+    this.bombs = 1;
+    this.crewTime = 0;
+    this.keys = this.keys || {};
     this.phase = 'aim'; // aim | sinking | waiting | bite | fight | modal | over
     this.bait = null;
     this.bite = null;
@@ -46,7 +72,65 @@ class FishingLoop {
     this.school = [];
     for (let i = 0; i < 13; i++) this.school.push(this.spawnFish(true));
     this.renderPanel();
-    this.setHint('Click inside the golden light to cast. Deeper water, richer fish.');
+    this.setHint(`Level ${this.levelIndex + 1} · ${this.levelDef.name}: move the mouse or A/D to sweep the beam, click in the light to cast.`);
+  }
+
+  nextLevel() {
+    if (this.levelIndex >= LEVELS.length - 1) { this.reset(0); return; }
+    this.reset(this.levelIndex + 1, true);
+    this.showBanner(`Level ${this.levelIndex + 1} · ${this.levelDef.name}`,
+      `Goal ${formatShells(this.levelDef.goal)} — your light carries over`, 2.2);
+  }
+
+  spawnItem() {
+    const def = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
+    this.items.push({ ...def, x: 280 + Math.random() * 640,
+      y: yAtDepth(60 + Math.random() * 360), seed: Math.random() * 9 });
+  }
+
+  collectItem(item) {
+    sound.wake(); sound.pickup();
+    this.burst(item.x, item.y, 'rgba(255,233,138,0.95)', 20, 100);
+    if (item.type === 'bomb') {
+      this.bombs += 1;
+      this.showBanner('Bomb aboard', 'Press B to blast fish near your aim into the hold', 1.6);
+    } else if (item.type === 'crew') {
+      this.crewTime = 20;
+      if (this.fight) this.fight.reelBoost = 1.6;
+      this.showBanner('Strong sailor!', 'Reeling is faster and steadier for 20 seconds', 1.6);
+    } else {
+      this.timeLeft += 20;
+      this.showBanner('+20 seconds', 'The tide waits for you', 1.4);
+    }
+    this.renderPanel();
+  }
+
+  // Blast the fish you do not want to fight for: school fish near the aim
+  // (or the bait) come up stunned into the hold at half value, max three.
+  useBomb() {
+    if (this.over || this.phase === 'modal') return;
+    if (this.bombs <= 0) { this.setHint('No bombs aboard — grab a floating BOMB pickup.'); return; }
+    const centre = this.bait || this.aim;
+    if (!centre) { this.setHint('Aim at the water first, then press B.'); return; }
+    this.bombs -= 1;
+    sound.wake(); sound.boom();
+    this.burst(centre.x, centre.y, 'rgba(255,170,80,0.95)', 42, 190);
+    this.burst(centre.x, centre.y, 'rgba(210,240,255,0.9)', 26, 130);
+    const near = this.school
+      .filter((f) => Math.hypot(f.x - centre.x, f.y - centre.y) < 150)
+      .sort((a, b) => Math.hypot(a.x - centre.x, a.y - centre.y) - Math.hypot(b.x - centre.x, b.y - centre.y))
+      .slice(0, 3);
+    for (const fish of near) {
+      const caught = rollCatch(fish.species, Math.random);
+      caught.shells = Math.max(5, Math.round(caught.shells / 2));
+      this.ledger.addCatch(caught);
+      this.school.splice(this.school.indexOf(fish), 1);
+      this.school.push(this.spawnFish());
+    }
+    this.showBanner(near.length ? `Blast! ${near.length} fish stunned` : 'Blast! Nothing in range',
+      near.length ? 'Half value, straight into the hold' : 'Aim closer to a school', 1.6);
+    this.renderPanel();
+    if (this.ledger.goalReached) this.finish(true);
   }
 
   spawnFish(anywhere = false) {
@@ -117,7 +201,7 @@ class FishingLoop {
     if (this.phase === 'bite') {
       sound.hook();
       this.hookedFish = { species: this.incoming.species, x: this.bait.x, y: this.bait.y, dir: this.incoming.dir };
-      this.fight = new LineTension(this.incoming.species.strength);
+      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 1.6 : 1);
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
@@ -146,7 +230,8 @@ class FishingLoop {
       el('modal').classList.add('open');
       const maxed = this.light.level >= this.light.maxLevel;
       el('modal-offer').disabled = maxed;
-      el('modal-offer').textContent = maxed ? 'Light already widest' : 'Offer to the light';
+      el('modal-offer').textContent = maxed ? 'Light already widest'
+        : `Offer to the light (+${offerGain(caught.species)} levels)`;
       el('modal-sell').onclick = () => { this.sellFish(entry.id); this.closeModal(); };
       el('modal-offer').onclick = () => { this.offerFish(entry.id); this.closeModal(); };
     } else {
@@ -194,10 +279,11 @@ class FishingLoop {
     const fish = this.ledger.offer(id);
     if (!fish) return;
     sound.wake();
-    this.light.offer();
+    const added = this.light.offer(offerGain(fish.species));
     sound.offer();
-    this.burst(VIEW.lampX, VIEW.lampY, 'rgba(255,217,120,0.95)', 26, 130);
-    this.showBanner('The light deepens', `Tide-light level ${this.light.level} — deeper, richer fish now answer`, 1.8);
+    this.burst(VIEW.lampX, VIEW.lampY, 'rgba(255,217,120,0.95)', 26 + added * 10, 130);
+    this.showBanner(`The light deepens +${added}`,
+      `${fish.species.name} fed the lamp — tide-light level ${this.light.level}/${this.light.maxLevel}`, 1.8);
     this.setHint('The cone reaches deeper now. Cast into the new light.');
     this.renderPanel();
   }
@@ -207,7 +293,7 @@ class FishingLoop {
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
     sound.wake();
     sound.coins();
-    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — day total ${formatShells(this.ledger.cumulativeValue)} of ${formatShells(GOAL_SHELLS)}`, 1.8);
+    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — day total ${formatShells(this.ledger.cumulativeValue)} of ${formatShells(this.levelDef.goal)}`, 1.8);
     this.setHint(`Sold ${count} fish for ${formatShells(total)}.`);
     this.renderPanel();
   }
@@ -219,11 +305,38 @@ class FishingLoop {
     if (won) sound.win();
     el('modal').classList.remove('open');
     this.renderPanel();
-    this.setHint(won ? 'Goal reached. Sell the hold or press R to fish again.' : 'The tide turned. Press R to fish again.');
+    if (won && this.levelIndex < LEVELS.length - 1) {
+      this.setHint(`Level ${this.levelIndex + 1} clear! Press N for ${LEVELS[this.levelIndex + 1].name}.`);
+    } else {
+      this.setHint(won ? 'Every bay lit. Press R to fish again from Dawn Bay.' : 'The tide turned. Press R to retry this level.');
+    }
   }
 
   update(dt, time) {
+    // Steer the beam: A/D or arrow keys sweep it, mouse aim pulls it too.
+    // Locked during the fight so the line stays the focus.
+    if (this.keys && (this.keys.KeyA || this.keys.ArrowLeft)) this.light.nudge(-dt * 7);
+    if (this.keys && (this.keys.KeyD || this.keys.ArrowRight)) this.light.nudge(dt * 7);
+    if (this.aim && this.phase !== 'fight' && !this.over) this.light.steerToward(this.aim.x, this.aim.y);
     this.light.update(dt);
+    if (this.crewTime > 0) {
+      this.crewTime = Math.max(0, this.crewTime - dt);
+      if (this.crewTime === 0 && this.fight) this.fight.reelBoost = 1;
+    }
+    if (!this.over) {
+      this.itemTimer -= dt;
+      if (this.itemTimer <= 0 && this.items.length < 2) {
+        this.spawnItem();
+        this.itemTimer = 16 + Math.random() * 9;
+      }
+      if (this.bait) {
+        const hit = this.items.find((i) => Math.hypot(i.x - this.bait.x, i.y - this.bait.y) < 58);
+        if (hit) {
+          this.items.splice(this.items.indexOf(hit), 1);
+          this.collectItem(hit);
+        }
+      }
+    }
     for (const p of this.particles) {
       p.age += dt;
       p.x += p.vx * dt;
@@ -319,6 +432,7 @@ class FishingLoop {
       drawFish(ctx, this.incoming, this.incoming.x, this.incoming.y, this.incoming.dir,
         this.light.contains(this.incoming.x, this.incoming.y) || this.phase === 'bite', time, this.phase === 'bite');
     }
+    renderer.drawItems(this, time);
     renderer.drawAim(this);
     renderer.drawLineAndBait(this, time);
     if (this.hookedFish) {
@@ -330,9 +444,10 @@ class FishingLoop {
       renderer.drawBanner(this.banner.text, this.banner.sub);
     }
     if (this.over) {
+      const last = this.levelIndex >= LEVELS.length - 1;
       renderer.drawBanner(
-        this.won ? 'THE LIGHT IS FED' : 'THE TIDE TURNS',
-        `${this.ledger.catchCount} fish · day total ${formatShells(this.ledger.cumulativeValue)} · goal ${formatShells(GOAL_SHELLS)} — press R`,
+        this.won ? (last ? 'EVERY BAY IS LIT' : `LEVEL ${this.levelIndex + 1} CLEAR`) : 'THE TIDE TURNS',
+        `${this.ledger.catchCount} fish · day total ${formatShells(this.ledger.cumulativeValue)} · goal ${formatShells(this.levelDef.goal)} — ${this.won && !last ? 'press N' : 'press R'}`,
       );
     }
   }
@@ -350,8 +465,13 @@ class FishingLoop {
     const L = this.ledger;
     el('catch-count').textContent = String(L.catchCount);
     el('day-total').textContent = formatShells(L.cumulativeValue);
-    el('goal-line').textContent = `${formatShells(L.cumulativeValue)} of ${formatShells(GOAL_SHELLS)} goal`;
-    el('goal-bar').style.width = `${Math.min(100, (L.cumulativeValue / GOAL_SHELLS) * 100)}%`;
+    el('goal-line').textContent = `${formatShells(L.cumulativeValue)} of ${formatShells(this.levelDef.goal)} goal`;
+    el('goal-bar').style.width = `${Math.min(100, (L.cumulativeValue / this.levelDef.goal) * 100)}%`;
+    el('level-line').textContent = `Level ${this.levelIndex + 1}/3 · ${this.levelDef.name}`;
+    el('items-line').innerHTML =
+      `<button id="bomb-btn" type="button">Bomb ×${this.bombs} (B)</button>` +
+      `<span>${this.crewTime > 0 ? `Sailor ${Math.ceil(this.crewTime)}s` : 'Grab floating pickups'}</span>`;
+    el('bomb-btn').onclick = () => this.useBomb();
     el('banked').textContent = formatShells(L.shellsBanked);
     el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
@@ -378,7 +498,7 @@ class FishingLoop {
       sell.textContent = 'Sell';
       sell.onclick = () => this.sellFish(fish.id);
       const offer = document.createElement('button');
-      offer.textContent = 'Offer to light';
+      offer.textContent = `Offer +${offerGain(fish.species)}`;
       offer.className = 'offer';
       offer.disabled = this.light.level >= this.light.maxLevel;
       offer.onclick = () => this.offerFish(fish.id);
@@ -411,17 +531,21 @@ canvas.addEventListener('mousedown', (event) => {
 });
 window.addEventListener('mouseup', () => { game.holding = false; });
 window.addEventListener('keydown', (event) => {
+  game.keys[event.code] = true;
   if (event.code === 'Space') {
     event.preventDefault();
     sound.wake();
     if (!game.holding && (game.phase === 'bite' || game.phase === 'waiting')) game.strike();
     game.holding = true;
   }
-  if (event.code === 'KeyR') game.reset();
+  if (event.code === 'KeyR') game.reset(game.over && game.won && game.levelIndex >= LEVELS.length - 1 ? 0 : game.levelIndex);
   if (event.code === 'KeyS') game.sellAll();
+  if (event.code === 'KeyB') game.useBomb();
+  if (event.code === 'KeyN' && game.over && game.won) game.nextLevel();
 });
 window.addEventListener('keyup', (event) => {
+  game.keys[event.code] = false;
   if (event.code === 'Space') game.holding = false;
 });
 el('sell-all').addEventListener('click', () => game.sellAll());
-el('restart').addEventListener('click', () => game.reset());
+el('restart').addEventListener('click', () => game.reset(game.over && game.won && game.levelIndex >= LEVELS.length - 1 ? 0 : game.levelIndex));

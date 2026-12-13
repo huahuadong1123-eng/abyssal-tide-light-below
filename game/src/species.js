@@ -67,6 +67,12 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
   return list[list.length - 1];
 }
 
+// Offering feeds the lamp by quality, not by head-count: a common sprat
+// adds one level, an uncommon two, a rare lanternfish three, and the
+// legendary Crownfish four — so a great catch is a real decision.
+const OFFER_GAIN = { common: 1, uncommon: 2, rare: 3, legendary: 4 };
+function offerGain(species) { return OFFER_GAIN[species.rarity] || 1; }
+
 function rollCatch(species, roll) {
   const shells = Math.round(species.minShells + roll() * (species.maxShells - species.minShells));
   const kg = species.minKg + roll() * (species.maxKg - species.minKg);

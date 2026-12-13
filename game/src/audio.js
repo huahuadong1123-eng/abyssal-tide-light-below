@@ -37,5 +37,7 @@ class SoundBoard {
   }
   coins() { this.tone(1568, 0.1, 'square', 0.045); setTimeout(() => this.tone(2093, 0.16, 'square', 0.045), 70); }
   offer() { this.tone(392, 0.7, 'sine', 0.09, 784); this.tone(587, 0.7, 'sine', 0.05, 1175); }
+  boom() { this.tone(140, 0.5, 'sawtooth', 0.12, 40); this.tone(70, 0.6, 'sine', 0.14, 30); }
+  pickup() { this.tone(988, 0.12, 'triangle', 0.09); setTimeout(() => this.tone(1319, 0.16, 'triangle', 0.09), 80); }
   win() { [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => this.tone(f, 0.34, 'triangle', 0.1), i * 140)); }
 }

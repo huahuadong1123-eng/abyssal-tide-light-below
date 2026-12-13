@@ -173,10 +173,11 @@ class CanvasRenderer {
     const ctx = this.ctx;
     const { w, h, surfaceY } = VIEW;
     // sky at dawn
+    const pal = (state.levelDef && state.levelDef.palette) || {};
     const sky = ctx.createLinearGradient(0, 0, 0, surfaceY);
-    sky.addColorStop(0, '#2c4a7c');
-    sky.addColorStop(0.55, '#e8836b');
-    sky.addColorStop(1, '#ffc46b');
+    sky.addColorStop(0, pal.sky0 || '#2c4a7c');
+    sky.addColorStop(0.55, pal.sky1 || '#e8836b');
+    sky.addColorStop(1, pal.sky2 || '#ffc46b');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, w, surfaceY);
     // sun and clouds
@@ -196,10 +197,10 @@ class CanvasRenderer {
     }
     // sea
     const sea = ctx.createLinearGradient(0, surfaceY, 0, h);
-    sea.addColorStop(0, '#3d9db8');
-    sea.addColorStop(0.35, '#1d6f96');
-    sea.addColorStop(0.7, '#123f6e');
-    sea.addColorStop(1, '#081c3d');
+    sea.addColorStop(0, pal.sea0 || '#3d9db8');
+    sea.addColorStop(0.35, pal.sea1 || '#1d6f96');
+    sea.addColorStop(0.7, pal.sea2 || '#123f6e');
+    sea.addColorStop(1, pal.sea3 || '#081c3d');
     ctx.fillStyle = sea;
     ctx.fillRect(0, surfaceY, w, h - surfaceY);
     // light cone under the surface, clipped to the water
@@ -244,7 +245,7 @@ class CanvasRenderer {
       const off = ((time * 14 + i * 130) % 650) - 60;
       ctx.save();
       ctx.translate(VIEW.lampX + off * 0.55, VIEW.lampY + off * 0.85);
-      ctx.rotate(0.94);
+      ctx.rotate(state.light.axisAngle);
       ctx.fillRect(-14, -420, 28, 840);
       ctx.restore();
     }
@@ -593,6 +594,50 @@ class CanvasRenderer {
     ctx.font = '700 13px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(lit ? `${Math.round(depthAtY(y))}m — cast here` : `${Math.round(depthAtY(y))}m — outside the light`, x, y - 26);
+  }
+
+  // Floating pickups: bomb, strong-sailor ring, tide clock. Bobbing in a
+  // glowing bubble so they read as loot, with a plain label underneath.
+  drawItems(state, time) {
+    const ctx = this.ctx;
+    for (const item of state.items || []) {
+      const bob = Math.sin(time * 2 + item.seed) * 5;
+      const x = item.x; const y = item.y + bob;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,240,200,0.16)';
+      ctx.strokeStyle = 'rgba(255,224,150,0.85)';
+      ctx.lineWidth = 2;
+      ctx.shadowColor = 'rgba(255,205,90,0.9)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(x, y, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (item.type === 'bomb') {
+        ctx.fillStyle = '#1c2432';
+        ctx.beginPath(); ctx.arc(x, y + 3, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#8a6b3a'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(x + 3, y - 8); ctx.quadraticCurveTo(x + 12, y - 16, x + 9, y - 20); ctx.stroke();
+        ctx.fillStyle = '#ffd94d';
+        ctx.beginPath(); ctx.arc(x + 9, y - 20, 3.4 + Math.sin(time * 9) * 1.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.arc(x - 4, y - 1, 3.4, 0, Math.PI * 2); ctx.fill();
+      } else if (item.type === 'crew') {
+        ctx.lineWidth = 7;
+        for (let i = 0; i < 4; i++) {
+          ctx.strokeStyle = i % 2 ? '#f4ead8' : '#e85d3a';
+          ctx.beginPath(); ctx.arc(x, y, 11, i * Math.PI / 2 + 0.2, (i + 1) * Math.PI / 2 - 0.2); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = '#f4ead8';
+        ctx.beginPath(); ctx.arc(x, y, 12.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#274b73'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 8); ctx.moveTo(x, y); ctx.lineTo(x + 6, y + 3); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff7d6';
+      ctx.font = '800 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(item.label, x, y + 36);
+      ctx.restore();
+    }
   }
 
   drawParticles(particles) {

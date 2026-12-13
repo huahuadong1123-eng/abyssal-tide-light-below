@@ -43,6 +43,58 @@ const SPECIES = [
     body: '#8b5fd6', belly: '#e6d7ff', fin: '#5b359e', mark: 'crown',
     flavour: 'The deep crowned it, and the deep wants it back.',
   },
+  // Gold-Miner neighbours: not every silhouette is a fish. Turtles,
+  // seahorses, shrimp and crabs share the water; rocks and jellyfish are
+  // heavy junk that eats your clock, and a mystery sack is a gamble.
+  {
+    id: 'reef-turtle', shape: 'turtle', name: 'Reef Turtle', rarity: 'uncommon',
+    minDepth: 40, maxDepth: 220, minShells: 70, maxShells: 125,
+    minKg: 8, maxKg: 18, size: 62, speed: 24, strength: 1.55,
+    body: '#4e9a6a', belly: '#d8e8b0', fin: '#2e6b4a', mark: 'shell',
+    flavour: 'Old, slow, and worth the haul.',
+  },
+  {
+    id: 'amber-seahorse', shape: 'seahorse', name: 'Amber Seahorse', rarity: 'uncommon',
+    minDepth: 90, maxDepth: 320, minShells: 48, maxShells: 92,
+    minKg: 0.3, maxKg: 1.1, size: 42, speed: 30, strength: 0.75,
+    body: '#e8a13e', belly: '#ffe3ae', fin: '#b56f16', mark: 'curl',
+    flavour: 'A curled question the light answers.',
+  },
+  {
+    id: 'glass-shrimp', shape: 'shrimp', name: 'Glass Shrimp', rarity: 'common',
+    minDepth: 20, maxDepth: 240, minShells: 8, maxShells: 22,
+    minKg: 0.1, maxKg: 0.5, size: 34, speed: 62, strength: 0.45,
+    body: '#f2a0a8', belly: '#ffe0e2', fin: '#c96a72', mark: 'arc',
+    flavour: 'Small, quick, barely a mouthful.',
+  },
+  {
+    id: 'lantern-crab', shape: 'crab', name: 'Lantern Crab', rarity: 'common',
+    minDepth: 160, maxDepth: 460, minShells: 28, maxShells: 58,
+    minKg: 1.2, maxKg: 3.6, size: 50, speed: 28, strength: 1.1,
+    body: '#d96a3a', belly: '#ffd0ae', fin: '#9c3f1c', mark: 'claws',
+    flavour: 'It walks sideways into the light.',
+  },
+  {
+    id: 'mystery-sack', shape: 'sack', name: 'Mystery Sack', rarity: 'uncommon',
+    minDepth: 60, maxDepth: 460, minShells: 15, maxShells: 320,
+    minKg: 2, maxKg: 10, size: 48, speed: 18, strength: 1.2,
+    body: '#8a6b3a', belly: '#c9a86a', fin: '#5e4722', mark: 'knot',
+    flavour: 'Nobody knows. That is the point.',
+  },
+  {
+    id: 'reef-rock', shape: 'rock', name: 'Reef Rock', rarity: 'junk',
+    minDepth: 80, maxDepth: 500, minShells: 2, maxShells: 9,
+    minKg: 14, maxKg: 34, size: 58, speed: 10, strength: 2.1,
+    body: '#6b7280', belly: '#9aa3ad', fin: '#454b54', mark: 'cracks',
+    flavour: 'Heavy, worthless, in the way.',
+  },
+  {
+    id: 'moon-jelly', shape: 'jelly', name: 'Moon Jelly', rarity: 'junk',
+    minDepth: 30, maxDepth: 380, minShells: 4, maxShells: 16,
+    minKg: 3, maxKg: 9, size: 52, speed: 22, strength: 1.0,
+    body: '#c9a8e8', belly: '#f0e2ff', fin: '#9678c4', mark: 'tentacles',
+    flavour: 'Beautiful. Still junk.',
+  },
 ];
 
 // lightLevel is the tide-light level when the bait lands inside the cone:
@@ -55,6 +107,7 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
     const mid = (s.minDepth + s.maxDepth) / 2;
     const closeness = Math.max(0.15, 1 - Math.abs(depth - mid) / 260);
     const base = s.rarity === 'legendary' ? 0.35 : s.rarity === 'rare' ? 0.7
+      : s.rarity === 'junk' ? 0.55 : s.id === 'mystery-sack' ? 0.32
       : s.rarity === 'uncommon' ? 0.9 : 1;
     const drawn = s.rarity === 'common' ? 1 : 1 + lightLevel * 0.14;
     return closeness * base * drawn;
@@ -70,7 +123,7 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
 // Offering feeds the lamp by quality, not by head-count: a common sprat
 // adds one level, an uncommon two, a rare lanternfish three, and the
 // legendary Crownfish four — so a great catch is a real decision.
-const OFFER_GAIN = { common: 1, uncommon: 2, rare: 3, legendary: 4 };
+const OFFER_GAIN = { junk: 0, common: 1, uncommon: 2, rare: 3, legendary: 4 };
 function offerGain(species) { return OFFER_GAIN[species.rarity] || 1; }
 
 function rollCatch(species, roll) {

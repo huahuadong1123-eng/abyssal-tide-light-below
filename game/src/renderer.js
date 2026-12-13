@@ -20,8 +20,135 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+
+// Non-fish neighbours, drawn as themselves: turtle, seahorse, shrimp,
+// crab, mystery sack, and the heavy junk — rock and jellyfish.
+function drawCreature(ctx, fish, x, y, dir, lit, time, hooked = false) {
+  const s = fish.species ? fish.species : fish;
+  const len = (hooked ? Math.max(s.size * 1.7, 104) : s.size) * (fish.scale || 1);
+  const body = lit || hooked ? s.body : 'rgba(14,30,52,0.40)';
+  const belly = lit || hooked ? s.belly : 'rgba(20,40,66,0.40)';
+  const fin = lit || hooked ? s.fin : 'rgba(10,22,40,0.42)';
+  if (hooked) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,220,130,0.85)'; ctx.lineWidth = 2.6;
+    ctx.shadowColor = 'rgba(255,205,90,0.95)'; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.ellipse(x, y, len * 0.78, len * 0.55, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.translate(x, y + Math.sin(time * 2 + x * 0.04) * 3);
+  ctx.scale(dir, 1);
+  if (lit || hooked) { ctx.shadowColor = 'rgba(255,205,110,0.55)'; ctx.shadowBlur = 12; }
+  const eye = (ex, ey) => { if (!(lit || hooked)) return;
+    ctx.fillStyle = '#12263f'; ctx.beginPath(); ctx.arc(ex, ey, Math.max(2.2, len * 0.045), 0, Math.PI * 2); ctx.fill(); };
+  if (s.shape === 'turtle') {
+    ctx.fillStyle = fin;
+    for (const [fx, fy, r] of [[-0.32,0.28,0.55],[0.3,0.3,-0.5],[-0.34,-0.24,-0.4],[0.32,-0.26,0.45]]) {
+      ctx.save(); ctx.translate(len * fx, len * fy); ctx.rotate(r + Math.sin(time * 3 + fx * 9) * 0.18);
+      ctx.beginPath(); ctx.ellipse(0, 0, len * 0.2, len * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 0, len * 0.52, len * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = belly;
+    ctx.beginPath(); ctx.ellipse(0, len * 0.1, len * 0.42, len * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+    if (lit || hooked) { ctx.strokeStyle = fin; ctx.lineWidth = 2;
+      for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.ellipse(i * len * 0.22, -len * 0.05, len * 0.13, len * 0.17, 0, 0, Math.PI * 2); ctx.stroke(); } }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.arc(len * 0.62, -len * 0.05, len * 0.16, 0, Math.PI * 2); ctx.fill();
+    eye(len * 0.68, -len * 0.1);
+  } else if (s.shape === 'seahorse') {
+    ctx.strokeStyle = body; ctx.lineCap = 'round';
+    ctx.lineWidth = len * 0.2;
+    ctx.beginPath();
+    ctx.moveTo(len * 0.18, -len * 0.42);
+    ctx.quadraticCurveTo(-len * 0.28, -len * 0.3, -len * 0.16, len * 0.05);
+    ctx.quadraticCurveTo(-len * 0.02, len * 0.38, len * 0.24, len * 0.34);
+    ctx.quadraticCurveTo(len * 0.42, len * 0.3, len * 0.3, len * 0.12);
+    ctx.stroke();
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(len * 0.3, -len * 0.44, len * 0.2, len * 0.14, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(len * 0.42, -len * 0.48, len * 0.26, len * 0.09);
+    ctx.fillStyle = fin;
+    ctx.beginPath(); ctx.moveTo(-len * 0.2, -len * 0.18);
+    ctx.quadraticCurveTo(-len * 0.52, -len * 0.05 + Math.sin(time * 8) * 3, -len * 0.18, len * 0.08);
+    ctx.closePath(); ctx.fill();
+    if (lit || hooked) { ctx.strokeStyle = fin; ctx.lineWidth = 2;
+      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-len * 0.2, -len * 0.28 + i * len * 0.18); ctx.lineTo(len * 0.02, -len * 0.22 + i * len * 0.18); ctx.stroke(); } }
+    eye(len * 0.34, -len * 0.48);
+  } else if (s.shape === 'shrimp') {
+    ctx.strokeStyle = body; ctx.lineCap = 'round'; ctx.lineWidth = len * 0.17;
+    ctx.beginPath(); ctx.arc(0, 0, len * 0.34, -0.5, 2.4); ctx.stroke();
+    ctx.strokeStyle = belly; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { const a = -0.2 + i * 0.55;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a) * len * 0.24, Math.sin(a) * len * 0.24);
+      ctx.lineTo(Math.cos(a) * len * 0.44, Math.sin(a) * len * 0.44); ctx.stroke(); }
+    ctx.strokeStyle = fin; ctx.lineWidth = 2;
+    for (const off of [-0.12, 0.05]) { ctx.beginPath();
+      ctx.moveTo(len * 0.3, -len * 0.22);
+      ctx.quadraticCurveTo(len * 0.72, -len * (0.5 + off), len * 0.86, -len * (0.28 + off)); ctx.stroke(); }
+    ctx.fillStyle = fin;
+    ctx.beginPath(); ctx.moveTo(-len * 0.34, len * 0.12); ctx.lineTo(-len * 0.62, len * 0.3); ctx.lineTo(-len * 0.3, len * 0.36); ctx.closePath(); ctx.fill();
+    eye(len * 0.34, -len * 0.24);
+  } else if (s.shape === 'crab') {
+    ctx.strokeStyle = fin; ctx.lineWidth = len * 0.07; ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(side * len * 0.28, len * 0.12 + i * len * 0.08);
+      ctx.lineTo(side * len * (0.52 + i * 0.06), len * (0.34 + i * 0.05) + Math.sin(time * 5 + i) * 2); ctx.stroke(); }
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = body;
+      ctx.beginPath(); ctx.ellipse(side * len * 0.52, -len * 0.24, len * 0.2, len * 0.14, side * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = belly;
+      ctx.beginPath(); ctx.ellipse(side * len * 0.6, -len * 0.32, len * 0.1, len * 0.07, side * 0.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = body;
+    ctx.beginPath(); ctx.ellipse(0, 0, len * 0.46, len * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = belly;
+    ctx.beginPath(); ctx.ellipse(0, len * 0.1, len * 0.34, len * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+    eye(-len * 0.13, -len * 0.2); eye(len * 0.13, -len * 0.2);
+  } else if (s.shape === 'sack') {
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.12, -len * 0.34);
+    ctx.quadraticCurveTo(-len * 0.52, -len * 0.05, -len * 0.4, len * 0.34);
+    ctx.quadraticCurveTo(0, len * 0.52, len * 0.4, len * 0.34);
+    ctx.quadraticCurveTo(len * 0.52, -len * 0.05, len * 0.12, -len * 0.34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = fin;
+    ctx.beginPath(); ctx.ellipse(0, -len * 0.38, len * 0.17, len * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = belly; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-len * 0.2, -len * 0.26); ctx.lineTo(len * 0.2, -len * 0.26); ctx.stroke();
+    if (lit || hooked) { ctx.fillStyle = '#ffe98a'; ctx.font = `800 ${Math.round(len * 0.52)}px Georgia, serif`;
+      ctx.textAlign = 'center'; ctx.fillText('?', 0, len * 0.28); }
+  } else if (s.shape === 'rock') {
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    const pts = [[-0.5,0.3],[-0.42,-0.18],[-0.12,-0.42],[0.28,-0.34],[0.52,0.02],[0.4,0.36],[-0.05,0.46]];
+    pts.forEach(([px, py], i) => i ? ctx.lineTo(px * len, py * len) : ctx.moveTo(px * len, py * len));
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = belly;
+    ctx.beginPath(); ctx.ellipse(-len * 0.12, -len * 0.14, len * 0.24, len * 0.13, -0.4, 0, Math.PI * 2); ctx.fill();
+    if (lit || hooked) { ctx.strokeStyle = fin; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-len * 0.3, len * 0.2); ctx.lineTo(-len * 0.05, -len * 0.05); ctx.lineTo(len * 0.22, len * 0.16); ctx.stroke(); }
+  } else if (s.shape === 'jelly') {
+    ctx.strokeStyle = fin; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) { const tx = -len * 0.3 + i * len * 0.15;
+      ctx.beginPath(); ctx.moveTo(tx, len * 0.08);
+      ctx.quadraticCurveTo(tx + Math.sin(time * 3 + i) * 7, len * 0.34, tx + Math.sin(time * 3 + i + 1) * 9, len * 0.58); ctx.stroke(); }
+    const grad = ctx.createLinearGradient(0, -len * 0.45, 0, len * 0.15);
+    grad.addColorStop(0, belly); grad.addColorStop(1, body);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(0, len * 0.08, len * 0.42, Math.PI, 0);
+    ctx.quadraticCurveTo(len * 0.2, len * 0.2, 0, len * 0.12);
+    ctx.quadraticCurveTo(-len * 0.2, len * 0.2, -len * 0.42, len * 0.08);
+    ctx.closePath(); ctx.fill();
+    eye(-len * 0.13, -len * 0.12); eye(len * 0.13, -len * 0.12);
+  }
+  ctx.restore();
+}
+
 function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   const s = fish.species ? fish.species : fish;
+  if (['turtle','seahorse','shrimp','crab','sack','rock','jelly'].includes(s.shape)) return drawCreature(ctx, fish, x, y, dir, lit, time, hooked);
   // The fish on the line is the hero of every frame: a guaranteed hero size
   // (about a quarter of the canvas wide) whatever the species, ringed in
   // gold, always fully lit wherever it struggles. At thumbnail size the

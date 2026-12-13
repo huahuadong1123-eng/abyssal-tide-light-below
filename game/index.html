@@ -20,7 +20,12 @@
   chase, never an early stop. Pickups go into your pack for manual use
   (1 sailor, 2 bomb, 3 lucky clover, 4 straight-line hook), and after
   every level the harbour shop sells all four for banked shells.
-  Six species from Ember Sprat to the Crownfish at 500m, and a ledger that
+  Six fish from Ember Sprat to the Crownfish at 500m, plus turtles, seahorses,
+  shrimp and crabs, heavy rocks and jellyfish in the way, and a mystery
+  sack that pays like a gamble. Weight drags the reel like Gold Miner:
+  heavy hauls come in slow, and a bomb can blast junk off the line for
+  +8 seconds. A fed light reaches wider and pays +6% per level inside it.
+  A ledger that
   never goes backwards.
 
   Every screenshot tells the story in one glance: surface, line, a glowing
@@ -129,6 +134,13 @@
   #shop-items button b { color: #ffe9b0; font-size: 15px; }
   #shop-items button em { color: #ffd98f; font-style: normal; font-weight: 800; }
   #shop-items button:disabled { opacity: .42; cursor: default; }
+
+  #shop-items button { grid-template-columns: 46px 1fr; align-items: center; }
+  .shop-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center;
+    color: #ffe9b0; background: linear-gradient(160deg, rgba(255,196,96,.28), rgba(255,196,96,.08));
+    border: 1px solid rgba(255,205,110,.5); }
+  .shop-icon svg { width: 27px; height: 27px; }
+  .shop-text { display: grid; gap: 3px; }
   #shop-continue { width: 100%; border: 0; border-radius: 10px; padding: 13px; font: 800 15px system-ui, sans-serif; cursor: pointer; background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
 
   #panel { gap: 4px; padding-top: 8px; padding-bottom: 8px; }
@@ -209,6 +221,8 @@
       <span><b>Ember Sprat</b> 10–90m</span><span><b>Tideglass</b> 60–180m</span>
       <span><b>Kelp Runner</b> 120–260m</span><span><b>Moonfin</b> 180–340m</span>
       <span><b>Lanternfish</b> 280–440m</span><span><b>Crownfish</b> 370–500m</span>
+      <span><b>Turtle·Seahorse</b> rich</span><span><b>Shrimp·Crab</b> small</span>
+      <span><b>Mystery Sack</b> gamble</span><span><b>Rock·Jelly</b> heavy junk</span>
     </div>
     <button id="sell-all" class="big">Sell all in hold (S)</button>
     <button id="restart" class="big ghost">Restart run (R)</button>

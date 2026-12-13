@@ -18,8 +18,8 @@ class LightField {
     this.axisAngle = this.patrolCentre;
   }
 
-  get reach() { return 620 + this.level * 46; }
-  get halfAngle() { return 0.33 + this.level * 0.024; }
+  get reach() { return 620 + this.level * 78; } // fed light reaches much farther
+  get halfAngle() { return 0.33 + this.level * 0.04; } // and opens much wider
 
   // Returns how many levels were actually added (0 when already widest).
   offer(gain = 1) {

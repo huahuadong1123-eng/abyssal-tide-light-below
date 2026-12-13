@@ -19,7 +19,7 @@ const LEVELS = [
 ];
 const ITEM_TYPES = [
   { type: 'crew', label: 'Strong Sailor', key: '1', price: 120, desc: '20s faster reeling' },
-  { type: 'bomb', label: 'Bomb', key: '2', price: 150, desc: 'Stun 3 fish at your aim' },
+  { type: 'bomb', label: 'Bomb', key: '2', price: 150, desc: 'Stun 3 at aim · blast heavy junk for +8s' },
   { type: 'clover', label: 'Lucky Clover', key: '3', price: 180, desc: '30s richer / double catches' },
   { type: 'hook', label: 'Hook', key: '4', price: 220, desc: 'Straight-line haul, no tension' },
 ];
@@ -86,7 +86,7 @@ class FishingLoop {
       seed: Math.random() * 9,
     }));
     this.school = [];
-    for (let i = 0; i < 13; i++) this.school.push(this.spawnFish(true));
+    for (let i = 0; i < 8; i++) this.school.push(this.spawnFish(true)); // sparser water: each silhouette matters
     this.renderPanel();
     this.setHint('Wait for the beam, click in the light to cast.');
   }
@@ -121,6 +121,15 @@ class FishingLoop {
     const before = caught.shells;
     caught.shells = Math.round(before * (doubled ? 2 : 1.25));
     return doubled ? ' ×2' : ' +25%';
+  }
+
+  // Catching inside a fed light pays more: +6% per light level, so
+  // feeding the lamp raises prices as well as reach. Shadow pays base.
+  applyLightBonus(caught, litLevel) {
+    if (!litLevel) return '';
+    const pct = litLevel * 6;
+    caught.shells = Math.round(caught.shells * (1 + pct / 100));
+    return ` +${pct}% light`;
   }
 
   noteGoal() {
@@ -179,7 +188,8 @@ class FishingLoop {
     const hit = this.school.find((f) => Math.hypot(f.x - shot.x, f.y - shot.y) < 30 + f.species.size * 0.28);
     if (hit) {
       const caught = rollCatch(hit.species, Math.random);
-      const luck = this.applyLuck(caught);
+      const lightBonus = this.applyLightBonus(caught, this.light.contains(hit.x, hit.y) ? this.light.level : 0);
+      const luck = this.applyLuck(caught) + lightBonus;
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(hit), 1);
       this.school.push(this.spawnFish());
@@ -222,8 +232,7 @@ class FishingLoop {
     for (const def of ITEM_TYPES) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.innerHTML = `<b>${def.label} · ${def.key}</b><span>${def.desc}</span>` +
-        `<em>${'{n} shells'.replace('{n}', def.price)} · Pack ×${this.inventory[def.type]}</em>`;
+      b.innerHTML = `<span class="shop-icon">${ITEM_ICONS[def.type]}</span><span class="shop-text"><b>${def.label} · ${def.key}</b><span>${def.desc}</span><em>${'{n} shells'.replace('{n}', def.price)} · Pack ×${this.inventory[def.type]}</em></span>`;
       b.disabled = this.wallet < def.price;
       b.onclick = () => this.buyItem(def.type);
       box.append(b);
@@ -246,6 +255,18 @@ class FishingLoop {
   useBomb() {
     if (this.over || this.phase === 'modal') return;
     if (this.inventory.bomb <= 0) { this.setHint('No {name} in your pack — grab a pickup or buy one after the level.'.replace('{name}', itemDef('bomb').label)); return; }
+    // Gold-Miner dynamite: blast a heavy hooked catch off the line and
+    // buy clock back instead of hauling junk for a minute.
+    if (this.phase === 'fight' && this.hookedFish) {
+      this.inventory.bomb -= 1;
+      sound.wake(); sound.boom();
+      this.burst(this.hookedFish.x, this.hookedFish.y, 'rgba(255,170,80,0.95)', 42, 190);
+      this.timeLeft += 8;
+      this.bait = null; this.fight = null; this.hookedFish = null; this.phase = 'aim';
+      this.showBanner('Blast! Bought 8 seconds', 'Heavy junk gone — clock +8s', 1.8);
+      this.renderPanel();
+      return;
+    }
     const centre = this.bait || this.aim;
     if (!centre) { this.setHint('Aim at the water first, then press 2.'); return; }
     this.inventory.bomb -= 1;
@@ -259,6 +280,7 @@ class FishingLoop {
     for (const fish of near) {
       const caught = rollCatch(fish.species, Math.random);
       caught.shells = Math.max(5, Math.round(caught.shells / 2));
+      this.applyLightBonus(caught, this.light.contains(fish.x, fish.y) ? this.light.level : 0);
       this.applyLuck(caught);
       this.ledger.addCatch(caught);
       this.school.splice(this.school.indexOf(fish), 1);
@@ -338,7 +360,9 @@ class FishingLoop {
     if (this.phase === 'bite') {
       sound.hook();
       this.hookedFish = { species: this.incoming.species, x: this.bait.x, y: this.bait.y, dir: this.incoming.dir };
-      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 1.6 : 1);
+      this.hookedLitLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : 0;
+      const haulKg = (this.incoming.species.minKg + this.incoming.species.maxKg) / 2;
+      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 1.6 : 1, haulKg);
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
@@ -350,7 +374,7 @@ class FishingLoop {
 
   landFish() {
     const caught = rollCatch(this.hookedFish.species, Math.random);
-    const luck = this.applyLuck(caught);
+    const luck = this.applyLuck(caught) + this.applyLightBonus(caught, this.hookedLitLevel || 0);
     const entry = this.ledger.addCatch(caught);
     const rare = caught.species.rarity === 'rare' || caught.species.rarity === 'legendary';
     sound.caught(rare);
@@ -414,6 +438,8 @@ class FishingLoop {
       this.setHint('The light is at its widest — sell this fish instead.');
       return;
     }
+    const peek = this.ledger.hold.find((f) => f.id === id);
+    if (peek && offerGain(peek.species) === 0) { this.setHint('Junk does not feed the light — sell it instead.'); return; }
     const fish = this.ledger.offer(id);
     if (!fish) return;
     sound.wake();
@@ -654,7 +680,7 @@ class FishingLoop {
       const offer = document.createElement('button');
       offer.textContent = `Offer +${offerGain(fish.species)}`;
       offer.className = 'offer';
-      offer.disabled = this.light.level >= this.light.maxLevel;
+      offer.disabled = this.light.level >= this.light.maxLevel || offerGain(fish.species) === 0;
       offer.onclick = () => this.offerFish(fish.id);
       const actions = document.createElement('div');
       actions.className = 'actions';

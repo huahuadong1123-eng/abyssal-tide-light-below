@@ -3,9 +3,12 @@
 // tension fall while the fish takes line back. Snap at full tension; a long
 // slack line lets the fish shake free.
 class LineTension {
-  constructor(strength, reelBoost = 1) {
+  constructor(strength, reelBoost = 1, weightKg = 1) {
     this.strength = strength;
     this.reelBoost = reelBoost; // >1 while the strong sailor hauls with you
+    // Gold-Miner weight: heavy catches haul slowly, light ones zip in.
+    this.weightKg = weightKg;
+    this.weightDrag = 1 + Math.max(0, weightKg - 1) * 0.055;
     this.tension = 18;
     this.progress = 0;
     this.slackTime = 0;
@@ -27,8 +30,8 @@ class LineTension {
     const surgePower = this.surge > 0 ? 16 * this.strength : 0;
 
     if (reeling) {
-      this.progress += dt * 0.26 * this.reelBoost / this.strength;
-      this.tension += dt * (15 * this.strength + surgePower) / Math.sqrt(this.reelBoost);
+      this.progress += dt * 0.26 * this.reelBoost / (this.strength * this.weightDrag);
+      this.tension += dt * (15 * this.strength * Math.sqrt(this.weightDrag) + surgePower) / Math.sqrt(this.reelBoost);
       this.slackTime = 0;
     } else {
       this.progress -= dt * 0.04 * this.strength;

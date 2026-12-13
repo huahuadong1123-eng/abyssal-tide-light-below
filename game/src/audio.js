@@ -1,5 +1,5 @@
 // Tiny WebAudio synth: no audio files, everything is oscillators and noise.
-export class SoundBoard {
+class SoundBoard {
   constructor() {
     this.ctx = null;
   }

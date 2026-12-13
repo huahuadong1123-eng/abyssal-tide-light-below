@@ -1,6 +1,6 @@
 // The six fish of the bay. Depth decides what can bite: cast shallow for
 // sprats, feed the light and cast deep for the crownfish. Value is shells.
-export const SPECIES = [
+const SPECIES = [
   {
     id: 'ember-sprat', name: 'Ember Sprat', rarity: 'common',
     minDepth: 10, maxDepth: 90, minShells: 10, maxShells: 26,
@@ -45,14 +45,19 @@ export const SPECIES = [
   },
 ];
 
-export function speciesAtDepth(depth, roll) {
+// lightLevel is the tide-light level when the bait lands inside the cone:
+// a stronger light draws richer fish to the bait, so rare weights grow with
+// every offering. Outside the light the caller passes 0 and shadows stay poor.
+function speciesAtDepth(depth, roll, lightLevel = 0) {
   const pool = SPECIES.filter((s) => depth >= s.minDepth - 30 && depth <= s.maxDepth + 30);
   const list = pool.length ? pool : [SPECIES[0]];
   const weights = list.map((s) => {
     const mid = (s.minDepth + s.maxDepth) / 2;
     const closeness = Math.max(0.15, 1 - Math.abs(depth - mid) / 260);
-    const rarity = s.rarity === 'legendary' ? 0.35 : s.rarity === 'rare' ? 0.7 : 1;
-    return closeness * rarity;
+    const base = s.rarity === 'legendary' ? 0.35 : s.rarity === 'rare' ? 0.7
+      : s.rarity === 'uncommon' ? 0.9 : 1;
+    const drawn = s.rarity === 'common' ? 1 : 1 + lightLevel * 0.14;
+    return closeness * base * drawn;
   });
   let pick = roll * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) {
@@ -62,7 +67,7 @@ export function speciesAtDepth(depth, roll) {
   return list[list.length - 1];
 }
 
-export function rollCatch(species, roll) {
+function rollCatch(species, roll) {
   const shells = Math.round(species.minShells + roll() * (species.maxShells - species.minShells));
   const kg = species.minKg + roll() * (species.maxKg - species.minKg);
   return { species, shells, kg: Math.round(kg * 10) / 10 };

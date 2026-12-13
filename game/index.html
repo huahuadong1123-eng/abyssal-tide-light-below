@@ -14,50 +14,58 @@
   #app { display: flex; width: min(1280px, 100vw); aspect-ratio: 1280 / 720; box-shadow: 0 24px 80px rgba(0,0,0,.55); }
   #sea { width: 78.125%; height: 100%; display: block; cursor: crosshair; background: #123f6e; }
   #panel {
-    width: 21.875%; height: 100%; overflow-y: auto; padding: 13px 14px;
+    width: 21.875%; height: 100%; overflow: hidden; padding: 11px 13px 10px;
     background: linear-gradient(180deg, rgba(16,34,60,.97), rgba(7,18,38,.97));
     border-left: 2px solid rgba(255,205,110,.45);
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column; gap: 6px;
   }
-  h1 { font-family: Georgia, serif; font-size: 19px; line-height: 1.12; letter-spacing: .04em; color: #ffe9b0; }
-  h1 small { display: block; font-size: 11px; letter-spacing: .28em; color: #9fc3e8; margin-top: 4px; }
+  h1 { font-family: Georgia, serif; font-size: 18px; line-height: 1.1; letter-spacing: .04em; color: #ffe9b0; flex: none; }
+  h1 small { display: block; font-size: 10.5px; letter-spacing: .28em; color: #9fc3e8; margin-top: 3px; }
   #score {
+    flex: none;
     background: linear-gradient(160deg, rgba(255,196,96,.22), rgba(255,196,96,.06));
-    border: 1px solid rgba(255,205,110,.65); border-radius: 12px; padding: 12px;
+    border: 1px solid rgba(255,205,110,.65); border-radius: 12px; padding: 10px 11px;
   }
   #score .row { display: flex; justify-content: space-between; align-items: baseline; }
   #score .label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #ffd98f; }
-  #catch-count { font-size: 29px; font-weight: 800; line-height: 1; }
-  #day-total { font-size: 23px; font-weight: 800; color: #ffe9b0; line-height: 1.1; }
-  #goal-track { height: 9px; border-radius: 99px; background: rgba(255,255,255,.16); margin-top: 9px; overflow: hidden; }
+  #catch-count { font-size: 27px; font-weight: 800; line-height: 1; }
+  #day-total { font-size: 22px; font-weight: 800; color: #ffe9b0; line-height: 1.1; white-space: nowrap; }
+  #goal-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,.16); margin-top: 7px; overflow: hidden; }
   #goal-bar { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #ffb02e, #ffe98a); transition: width .4s; }
   #goal-line { font-size: 12px; color: #cfe2f7; margin-top: 5px; }
-  .stat { display: flex; justify-content: space-between; font-size: 13px; color: #cfe2f7; }
-  .stat b { color: #fff; }
-  #timer { font-size: 20px; font-weight: 800; color: #fff; }
-  #latest { background: rgba(255,255,255,.07); border-radius: 10px; padding: 9px 11px; display: grid; gap: 2px; }
-  #latest strong { font-size: 15px; color: #ffe9b0; }
-  #latest span { font-size: 12px; color: #cfe2f7; }
-  h2 { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #9fc3e8; }
-  #hold-list { list-style: none; display: grid; gap: 7px; }
+  .stat { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; color: #cfe2f7; flex: none; }
+  .stat b { color: #fff; white-space: nowrap; }
+  #timer { font-size: 19px; font-weight: 800; color: #fff; }
+  #timer.low { color: #ff7a6b; }
+  #latest { flex: none; background: rgba(255,255,255,.07); border-radius: 10px; padding: 7px 10px; display: grid; gap: 1px; }
+  #latest strong { font-size: 14px; color: #ffe9b0; }
+  #latest span { font-size: 11.5px; color: #cfe2f7; }
+  h2 { font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: #9fc3e8; flex: none; }
+  /* Only the hold scrolls; score and action buttons are always fully visible. */
+  #hold-list {
+    list-style: none; display: grid; gap: 5px; align-content: start;
+    flex: 1 1 auto; min-height: 44px; overflow-y: auto; padding-right: 2px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,205,110,.5) transparent;
+  }
   #hold-list li {
     background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
-    border-radius: 9px; padding: 8px 9px; display: grid; gap: 3px;
+    border-radius: 8px; padding: 6px 8px; display: grid; gap: 2px;
   }
-  #hold-list .actions { display: flex; gap: 7px; margin-top: 4px; }
+  #hold-list .actions { display: flex; gap: 6px; margin-top: 3px; }
   #hold-list .actions button { flex: 1; }
-  #hold-list li.empty { color: #8fb0d4; font-size: 13px; }
-  .fish-name { font-weight: 700; font-size: 13.5px; }
-  .fish-meta { font-size: 12px; color: #ffd98f; }
+  #hold-list li.empty { color: #8fb0d4; font-size: 12.5px; }
+  .fish-name { font-weight: 700; font-size: 13px; }
+  .fish-meta { font-size: 11.5px; color: #ffd98f; }
   #hold-list button, .big {
-    border: 0; border-radius: 7px; padding: 6px 8px; font: 700 12px system-ui, sans-serif;
+    border: 0; border-radius: 7px; padding: 5px 7px; font: 700 11.5px system-ui, sans-serif;
     background: #2fb7a5; color: #04231f; cursor: pointer;
   }
   #hold-list button.offer { background: #ffb02e; color: #3a2400; }
-  .big { width: 100%; padding: 8px; font-size: 13.5px; background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
+  #hold-list button:disabled { opacity: .45; cursor: default; }
+  .big { flex: none; width: 100%; padding: 7px; font-size: 13px; background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
   .ghost { background: rgba(255,255,255,.12); color: #eef4ff; }
-  #hint { font-size: 12.5px; line-height: 1.4; color: #ffe9b0; min-height: 34px; }
-  .keys { font-size: 11px; line-height: 1.45; color: #8fb0d4; }
+  #hint { flex: none; font-size: 12px; line-height: 1.35; color: #ffe9b0; min-height: 32px; }
+  .keys { flex: none; font-size: 10.5px; line-height: 1.4; color: #8fb0d4; }
   #species-line { font-size: 10.5px; line-height: 1.5; color: #6f93ba; }
   #modal {
     position: fixed; inset: 0; display: none; place-items: center; background: rgba(4,10,24,.55); z-index: 5;
@@ -72,6 +80,7 @@
   #modal-body { font-size: 15px; line-height: 1.55; color: #e6f0ff; margin-bottom: 20px; }
   #modal-card .actions { display: flex; gap: 12px; }
   #modal-card button { flex: 1; border: 0; border-radius: 10px; padding: 13px; font: 800 15px system-ui, sans-serif; cursor: pointer; }
+  #modal-card button:disabled { opacity: .45; cursor: default; }
   #modal-sell { background: #2fb7a5; color: #04231f; }
   #modal-offer { background: linear-gradient(90deg, #ffb02e, #ffe98a); color: #3a2400; }
 </style>
@@ -91,14 +100,14 @@
     <div class="stat"><span>Tide timer</span><span id="timer">3:00</span></div>
     <div class="stat"><span>Shells banked</span><b id="banked">0 shells</b></div>
     <div class="stat"><span>Hold value</span><b id="hold-value">0 shells</b></div>
-    <div class="stat"><span id="light-level">Tide-light Lv 0/8</span><b>offer fish to deepen</b></div>
+    <div class="stat"><span id="light-level">Tide-light Lv 0/8</span><b id="light-note">offer fish to deepen</b></div>
     <section id="latest"><strong>No catch yet</strong><span>Cast into the light.</span></section>
     <p id="hint">Click inside the golden light to cast.</p>
     <h2>Hold — sell or offer each fish</h2>
     <ul id="hold-list"></ul>
     <button id="sell-all" class="big">Sell all in hold (S)</button>
     <button id="restart" class="big ghost">Restart run (R)</button>
-    <p class="keys">Cast in the light · strike on BITE · hold to reel, release in a SURGE · S sell all · R restart. Offered fish widen the light all run; deeper casts meet richer fish.</p>
+    <p class="keys">Cast in the light · strike on BITE · hold to reel, release in a SURGE.</p>
   </aside>
 </main>
 <div id="modal" role="dialog" aria-modal="true">
@@ -111,6 +120,14 @@
     </div>
   </div>
 </div>
-<script type="module" src="./src/fishing-loop.js"></script>
+<!-- Plain scripts in dependency order: ES modules are blocked on file://,
+     and this game must open offline by double-clicking index.html. -->
+<script src="./src/species.js"></script>
+<script src="./src/light-field.js"></script>
+<script src="./src/line-tension.js"></script>
+<script src="./src/haul-ledger.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/renderer.js"></script>
+<script src="./src/fishing-loop.js"></script>
 </body>
 </html>

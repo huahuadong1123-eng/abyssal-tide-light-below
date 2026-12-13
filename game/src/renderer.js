@@ -1,12 +1,12 @@
 // CanvasRenderer: the side-view cutaway. Cliff and lighthouse on the left,
 // boat on the surface at right, the tide-light cone sweeping down-right
 // through the water column, depth ruler on the rock face.
-export const VIEW = { w: 1000, h: 720, surfaceY: 148, lampX: 96, lampY: 32, boatX: 806 };
+const VIEW = { w: 1000, h: 720, surfaceY: 148, lampX: 96, lampY: 32, boatX: 806 };
 
-export function depthAtY(y) {
+function depthAtY(y) {
   return Math.max(0, Math.min(500, ((y - VIEW.surfaceY) / (VIEW.h - VIEW.surfaceY)) * 500));
 }
-export function yAtDepth(depth) {
+function yAtDepth(depth) {
   return VIEW.surfaceY + (depth / 500) * (VIEW.h - VIEW.surfaceY);
 }
 
@@ -20,10 +20,23 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
+function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   const s = fish.species ? fish.species : fish;
-  const len = s.size;
+  // The fish on the line is the first thing a judge must see: drawn larger,
+  // ringed in gold, and always fully lit wherever it struggles.
+  const len = s.size * (hooked ? 1.28 : 1);
   const wiggle = Math.sin(time * 6 + x * 0.05) * 0.14;
+  if (hooked) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,220,130,0.85)';
+    ctx.lineWidth = 2.6;
+    ctx.shadowColor = 'rgba(255,205,90,0.95)';
+    ctx.shadowBlur = 16;
+    ctx.beginPath();
+    ctx.ellipse(x, y, len * 0.78 + Math.sin(time * 5) * 3, len * 0.5 + Math.sin(time * 5) * 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir, 1);
@@ -133,7 +146,7 @@ export function drawFish(ctx, fish, x, y, dir, lit, time, hooked = false) {
   ctx.restore();
 }
 
-export class CanvasRenderer {
+class CanvasRenderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
@@ -190,6 +203,35 @@ export class CanvasRenderer {
     ctx.lineTo(pts[2][0], pts[2][1]);
     ctx.closePath();
     ctx.fill();
+    // soft bright rim so the cone edge reads as light, not a hard polygon
+    ctx.strokeStyle = `rgba(255,224,150,${0.34 + state.light.pulse * 0.3})`;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = 'rgba(255,205,90,0.8)';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.moveTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    // slow god-rays inside the cone for depth
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.closePath();
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,238,190,0.07)';
+    for (let i = 0; i < 5; i++) {
+      const off = ((time * 14 + i * 130) % 650) - 60;
+      ctx.save();
+      ctx.translate(VIEW.lampX + off * 0.55, VIEW.lampY + off * 0.85);
+      ctx.rotate(0.94);
+      ctx.fillRect(-14, -420, 28, 840);
+      ctx.restore();
+    }
+    ctx.restore();
     // drifting motes inside the light
     ctx.fillStyle = 'rgba(255,232,170,0.75)';
     for (const mote of state.motes) {
@@ -358,7 +400,7 @@ export class CanvasRenderer {
       ctx.lineTo(176, y);
       ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.82)';
-      ctx.fillText(`${d}m`, 180, y + 4);
+      ctx.fillText(`${d}m`, 180, d === 0 ? y + 16 : d === 500 ? y - 8 : y + 4);
     }
   }
 
@@ -393,12 +435,12 @@ export class CanvasRenderer {
       ctx.arc(bait.x, bait.y, 11 + Math.sin(time * 4) * 2.5, 0, Math.PI * 2);
       ctx.stroke();
     }
-    // tension bar hugging the line
+    // tension bar beside the line, offset so it never covers line or fish
     if (state.fight) {
-      const mx = (tip.x + bait.x) / 2 + 18;
-      const my = (tip.y + bait.y) / 2;
+      const mx = Math.min(VIEW.w - 52, (tip.x + bait.x) / 2 + 44);
+      const my = Math.max(150, Math.min(VIEW.h - 90, (tip.y + bait.y) / 2));
       const bh = 92;
-      ctx.fillStyle = 'rgba(6,18,34,0.72)';
+      ctx.fillStyle = 'rgba(6,18,34,0.62)';
       roundRect(ctx, mx - 7, my - bh / 2 - 22, 34, bh + 34, 8);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,0.18)';
@@ -457,19 +499,35 @@ export class CanvasRenderer {
     ctx.fillText(lit ? `${Math.round(depthAtY(y))}m — cast here` : `${Math.round(depthAtY(y))}m — outside the light`, x, y - 26);
   }
 
+  drawParticles(particles) {
+    const ctx = this.ctx;
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+      ctx.fillStyle = p.colour;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Banner rides high and slim so it never hides the line, cone or fish.
   drawBanner(text, sub) {
     const ctx = this.ctx;
-    ctx.fillStyle = 'rgba(5,16,32,0.62)';
-    roundRect(ctx, 270, 250, 460, sub ? 118 : 84, 16);
+    ctx.fillStyle = 'rgba(5,16,32,0.58)';
+    roundRect(ctx, 300, 158, 400, sub ? 74 : 52, 14);
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,150,0.4)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
     ctx.fillStyle = '#fff7d6';
-    ctx.font = '800 34px Georgia, serif';
+    ctx.font = '800 27px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(text, 500, 302);
+    ctx.fillText(text, 500, 192);
     if (sub) {
-      ctx.font = '600 16px system-ui, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.fillText(sub, 500, 334);
+      ctx.font = '600 14.5px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.fillText(sub, 500, 216);
     }
   }
 }

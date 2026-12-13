@@ -1,14 +1,9 @@
-// FishingLoop: the game state machine and main loop.
+// FishingLoop: the game state machine and main loop. Plain scripts, loaded
+// in order by index.html, so the game also runs from file:// offline.
 // Cast into the light -> a lit fish comes to the bait -> strike on the bite
 // ring -> hold/release against LineTension -> the fish enters the hold ->
 // sell it for shells or offer it to widen the light. Reach the goal value
 // before the tide timer runs out.
-import { speciesAtDepth, rollCatch } from './species.js';
-import { LightField } from './light-field.js';
-import { LineTension } from './line-tension.js';
-import { HaulLedger, formatShells } from './haul-ledger.js';
-import { SoundBoard } from './audio.js';
-import { CanvasRenderer, VIEW, depthAtY, yAtDepth, drawFish } from './renderer.js';
 
 const GOAL_SHELLS = 800;
 const RUN_SECONDS = 180;
@@ -39,6 +34,7 @@ class FishingLoop {
     this.incoming = null;
     this.waitTimer = 0;
     this.banner = null;
+    this.particles = [];
     this.over = false;
     this.won = false;
     this.motes = Array.from({ length: 90 }, () => ({
@@ -72,11 +68,26 @@ class FishingLoop {
     this.banner = { text, sub, until: performance.now() / 1000 + seconds };
   }
 
+  // Splash, sparkle and offering bursts. Pure decoration: capped, gravity
+  // fed, and never allowed to touch game state.
+  burst(x, y, colour, count = 16, speed = 90) {
+    for (let i = 0; i < count && this.particles.length < 220; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const v = speed * (0.35 + Math.random() * 0.85);
+      this.particles.push({
+        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 34,
+        life: 0.55 + Math.random() * 0.6, age: 0,
+        r: 1.6 + Math.random() * 2.6, colour,
+      });
+    }
+  }
+
   cast(x, y) {
     if (this.phase !== 'aim' || this.over) return;
     if (y < VIEW.surfaceY + 14) return;
     sound.wake();
     sound.splash();
+    this.burst(x, VIEW.surfaceY + 2, 'rgba(210,240,255,0.9)', 14, 70);
     this.bait = { x, y: VIEW.surfaceY + 6, targetX: x, targetY: y };
     this.phase = 'sinking';
     const depth = Math.round(depthAtY(y));
@@ -87,7 +98,9 @@ class FishingLoop {
 
   startBite() {
     const depth = depthAtY(this.bait.y);
-    const species = speciesAtDepth(depth, Math.random());
+    // Bait inside a fed light draws richer fish; bait in shadow does not.
+    const litLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : 0;
+    const species = speciesAtDepth(depth, Math.random(), litLevel);
     this.incoming = {
       species,
       x: this.bait.x + (Math.random() < 0.5 ? -150 : 150),
@@ -118,6 +131,7 @@ class FishingLoop {
     const entry = this.ledger.addCatch(caught);
     const rare = caught.species.rarity === 'rare' || caught.species.rarity === 'legendary';
     sound.caught(rare);
+    this.burst(VIEW.boatX - 40, VIEW.surfaceY - 6, rare ? 'rgba(255,217,77,0.95)' : 'rgba(190,235,255,0.9)', rare ? 30 : 18, 110);
     this.bait = null;
     this.fight = null;
     this.hookedFish = null;
@@ -129,6 +143,9 @@ class FishingLoop {
       el('modal-body').textContent =
         `${caught.kg} kg · worth ${formatShells(caught.shells)}. ${caught.species.flavour}`;
       el('modal').classList.add('open');
+      const maxed = this.light.level >= this.light.maxLevel;
+      el('modal-offer').disabled = maxed;
+      el('modal-offer').textContent = maxed ? 'Light already widest' : 'Offer to the light';
       el('modal-sell').onclick = () => { this.sellFish(entry.id); this.closeModal(); };
       el('modal-offer').onclick = () => { this.offerFish(entry.id); this.closeModal(); };
     } else {
@@ -167,16 +184,20 @@ class FishingLoop {
   }
 
   offerFish(id) {
+    // A maxed light must never swallow a fish for nothing: keep it in the
+    // hold so the player can still sell it.
+    if (this.light.level >= this.light.maxLevel) {
+      this.setHint('The light is at its widest — sell this fish instead.');
+      return;
+    }
     const fish = this.ledger.offer(id);
     if (!fish) return;
     sound.wake();
-    if (this.light.offer()) {
-      sound.offer();
-      this.showBanner('The light deepens', `Tide-light level ${this.light.level} — deeper fish now show themselves`, 1.8);
-      this.setHint('The cone reaches deeper now. Cast into the new light.');
-    } else {
-      this.setHint('The light is already at its widest; the offering still counts in the day total.');
-    }
+    this.light.offer();
+    sound.offer();
+    this.burst(VIEW.lampX, VIEW.lampY, 'rgba(255,217,120,0.95)', 26, 130);
+    this.showBanner('The light deepens', `Tide-light level ${this.light.level} — deeper, richer fish now answer`, 1.8);
+    this.setHint('The cone reaches deeper now. Cast into the new light.');
     this.renderPanel();
   }
 
@@ -201,6 +222,14 @@ class FishingLoop {
 
   update(dt, time) {
     this.light.update(dt);
+    for (const p of this.particles) {
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.y < VIEW.surfaceY ? 260 : -26) * dt; // spray falls, sparks drift up
+      p.vx *= 0.985;
+    }
+    this.particles = this.particles.filter((p) => p.age < p.life);
     for (const fish of this.school) {
       fish.x += fish.dir * fish.speed * dt;
       fish.y += Math.sin(time * 1.3 + fish.wobble) * 7 * dt;
@@ -270,6 +299,7 @@ class FishingLoop {
       else if (result === 'snapped' || result === 'escaped') this.loseFish(result);
     }
     el('timer').textContent = this.formatTime();
+    el('timer').classList.toggle('low', this.timeLeft <= 30 && !this.over);
   }
 
   formatTime() {
@@ -293,6 +323,7 @@ class FishingLoop {
       drawFish(ctx, this.hookedFish, this.hookedFish.x, this.hookedFish.y, this.hookedFish.dir, true, time, true);
     }
     renderer.drawBiteRing(this, time);
+    renderer.drawParticles(this.particles);
     if (this.banner && time < this.banner.until) {
       renderer.drawBanner(this.banner.text, this.banner.sub);
     }
@@ -317,12 +348,17 @@ class FishingLoop {
     const L = this.ledger;
     el('catch-count').textContent = String(L.catchCount);
     el('day-total').textContent = formatShells(L.cumulativeValue);
-    el('goal-line').textContent = `Goal ${formatShells(GOAL_SHELLS)}`;
+    el('goal-line').textContent = `${formatShells(L.cumulativeValue)} of ${formatShells(GOAL_SHELLS)} goal`;
     el('goal-bar').style.width = `${Math.min(100, (L.cumulativeValue / GOAL_SHELLS) * 100)}%`;
     el('banked').textContent = formatShells(L.shellsBanked);
     el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
+    el('light-note').textContent = this.light.level >= this.light.maxLevel
+      ? 'widest light' : 'offer fish to deepen';
+    el('sell-all').textContent = L.hold.length
+      ? `Sell all in hold · ${formatShells(L.holdValue)} (S)` : 'Sell all in hold (S)';
     el('timer').textContent = this.formatTime();
+    el('timer').classList.toggle('low', this.timeLeft <= 30 && !this.over);
     const latest = L.latest;
     el('latest').innerHTML = latest
       ? `<strong>${latest.species.name}</strong><span>${latest.kg} kg · ${formatShells(latest.shells)} · ${latest.species.rarity}</span>`
@@ -342,6 +378,7 @@ class FishingLoop {
       const offer = document.createElement('button');
       offer.textContent = 'Offer to light';
       offer.className = 'offer';
+      offer.disabled = this.light.level >= this.light.maxLevel;
       offer.onclick = () => this.offerFish(fish.id);
       const actions = document.createElement('div');
       actions.className = 'actions';

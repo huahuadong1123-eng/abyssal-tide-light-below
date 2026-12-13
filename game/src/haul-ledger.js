@@ -3,7 +3,7 @@
 // Offering one fish consumes exactly that fish to feed the light. Sell-all
 // sells only fish still in the hold. The day's total value is the cumulative
 // value of everything caught and never falls when a fish is sold or offered.
-export class HaulLedger {
+class HaulLedger {
   constructor(goalShells) {
     this.goalShells = goalShells;
     this.hold = [];
@@ -57,6 +57,6 @@ export class HaulLedger {
   }
 }
 
-export function formatShells(n) {
+function formatShells(n) {
   return `${n.toLocaleString('en-US')} shells`;
 }

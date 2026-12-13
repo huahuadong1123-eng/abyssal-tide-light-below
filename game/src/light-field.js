@@ -1,7 +1,7 @@
 // LightField: the lighthouse tide-light. Fish inside the cone show their
 // colours and will come to bait; outside it they are dark silhouettes.
 // Offering a fish to the lamp widens and deepens the cone for the whole run.
-export class LightField {
+class LightField {
   constructor(lampX, lampY) {
     this.lampX = lampX;
     this.lampY = lampY;

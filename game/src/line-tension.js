@@ -2,7 +2,7 @@
 // does tension, and the fish surges in bursts you must read. Release to let
 // tension fall while the fish takes line back. Snap at full tension; a long
 // slack line lets the fish shake free.
-export class LineTension {
+class LineTension {
   constructor(strength) {
     this.strength = strength;
     this.tension = 18;

@@ -12,7 +12,7 @@ Cast into the light. Strike on the bite ring. Read the tension as the fish surge
 
 ## Play
 
-Open `game/index.html` in a desktop browser — it runs offline with no build step. The lighthouse beam patrols on its own frequency — time your cast as it sweeps past, click or SPACE strikes on the bite, hold to reel and release in a surge. Offering feeds the light by quality (common +1, uncommon +2, rare +3, Crownfish +4). Three two-minute levels — Dawn Bay (800), Kelp Deep (1400), Crown Abyss (2200). Reaching the goal does not end the level: keep fishing for overage until the timer settles the hold into your wallet. Pickups go into your pack and never auto-fire: 1 strong sailor, 2 bomb, 3 lucky clover (richer catches, chance to double), 4 straight-line hook (hauls the first fish on its line with no tension fight, or comes back empty). After every level the harbour shop sells all four. S sells the hold, R restarts.
+Open `game/index.html` in a desktop browser — it runs offline with no build step. The lighthouse beam patrols on its own frequency — time your cast as it sweeps past, click or SPACE strikes on the bite, hold to reel and release in a surge. Offering feeds the light by quality (common +1, uncommon +2, rare +3, Crownfish +4). Three two-minute levels — Dawn Bay (500), Kelp Deep (900), Crown Abyss (1400). Reaching the goal does not end the level: keep fishing for overage until the timer settles the hold into your wallet. Pickups go into your pack and never auto-fire: 1 strong sailor, 2 bomb, 3 lucky clover (richer catches, chance to double), 4 straight-line hook (hauls the first fish on its line with no tension fight, or comes back empty). After every level the harbour shop sells all four. S sells the hold, R restarts.
 
 ## Run it
 

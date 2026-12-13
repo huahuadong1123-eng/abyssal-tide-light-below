@@ -139,29 +139,72 @@
   #hold-list { min-height: 34px; }
   #guide { gap: 2px 8px; }
   .big { padding: 6px; }
+
+  /* Item dock: icon rail under the lighthouse cliff, on the main stage. */
+  #stage { position: relative; width: 78.125%; height: 100%; flex: none; }
+  #stage #sea { width: 100%; }
+  #item-bar { position: absolute; left: 1.1%; top: 23.5%; display: grid; gap: 8px; z-index: 3; }
+  #item-bar button {
+    position: relative; width: 54px; height: 54px; border-radius: 14px; cursor: pointer;
+    border: 1px solid rgba(255,205,110,.55); color: #ffe9b0;
+    background: linear-gradient(160deg, rgba(20,44,78,.88), rgba(8,22,44,.88));
+    box-shadow: 0 6px 18px rgba(0,0,0,.4); display: grid; place-items: center; padding: 0;
+  }
+  #item-bar button svg { width: 27px; height: 27px; }
+  #item-bar button .key {
+    position: absolute; top: -5px; left: -5px; width: 17px; height: 17px; border-radius: 50%;
+    background: #ffb02e; color: #3a2400; font: 800 10.5px system-ui, sans-serif;
+    display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.45);
+  }
+  #item-bar button .count {
+    position: absolute; right: -5px; bottom: -5px; min-width: 19px; height: 19px; padding: 0 4px;
+    border-radius: 99px; background: #2fb7a5; color: #04231f;
+    font: 800 11px system-ui, sans-serif; display: grid; place-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.45);
+  }
+  #item-bar button .tag {
+    position: absolute; left: calc(100% + 7px); top: 50%; transform: translateY(-50%);
+    white-space: nowrap; font: 700 11px system-ui, sans-serif; color: #ffe9b0;
+    background: rgba(8,22,44,.82); border: 1px solid rgba(255,205,110,.35);
+    border-radius: 7px; padding: 3px 7px; opacity: 0; pointer-events: none; transition: opacity .15s;
+  }
+  #item-bar button:hover .tag, #item-bar button:focus-visible .tag { opacity: 1; }
+  #item-bar button.empty { opacity: .42; filter: grayscale(.7); }
+  #item-bar button.active { border-color: #ffe98a; box-shadow: 0 0 0 2px rgba(255,233,138,.55), 0 6px 18px rgba(0,0,0,.4); }
+  #item-bar button.active .count { background: #ffe98a; }
+  /* Slim panel: numbers first, words last. */
+  #panel { gap: 7px; padding: 13px 13px 11px; }
+  h1 { font-size: 17px; }
+  h1 small { letter-spacing: .14em; }
+  #score { padding: 10px 11px; }
+  #latest { padding: 6px 9px; }
+  #hint { min-height: 0; font-size: 11.5px; color: #cfe2f7; }
+  h2 { margin-top: 2px; }
+  #guide { grid-template-columns: 1fr 1fr; gap: 3px 9px; font-size: 10.5px; }
+  #guide span { display: block; }
 </style>
 </head>
 <body>
 <main id="app">
-  <canvas id="sea" width="1000" height="720"></canvas>
+  <div id="stage"><canvas id="sea" width="1000" height="720"></canvas><nav id="item-bar" aria-label="items"></nav></div>
   <aside id="panel">
     <h1>ABYSSAL TIDE<small>THE LIGHT BELOW</small></h1>
     <section id="score">
       <div class="row"><span class="label">Fish caught</span><span id="catch-count">0</span></div>
-      <div class="label" style="margin-top:8px">Day total value</div>
+      <div class="label" style="margin-top:8px">Day total</div>
       <div id="day-total">0 shells</div>
       <div id="goal-track"><div id="goal-bar"></div></div>
-      <div id="goal-line">Goal 800 shells</div>
+      <div id="goal-line">Goal 500 shells</div>
     </section>
     <div class="stat"><b id="level-line">Level 1/3 · Dawn Bay</b><span id="timer">2:00</span></div>
-    <div id="items-line" class="stat"></div>
+    <div class="stat"><span id="wallet-line">Wallet 0 shells</span><b></b></div>
     <div class="stat"><span>Banked · Hold</span><b><span id="banked">0 shells</span> · <span id="hold-value">0 shells</span></b></div>
     <div class="stat"><span id="light-level">Tide-light Lv 0/8</span><b id="light-note">offer fish to deepen</b></div>
     <section id="latest"><strong>No catch yet</strong><span>Cast into the light.</span></section>
-    <p id="hint">The lighthouse patrols on its own. Wait for the beam, click in the light to cast; use items with 1/2/3/4.</p>
-    <h2>Hold — sell or offer each fish</h2>
+    <p id="hint">Wait for the beam, click in the light to cast.</p>
+    <h2>Hold</h2>
     <ul id="hold-list"></ul>
-    <h2>Bay guide — deeper, richer</h2>
+    <h2>Guide · deeper, richer</h2>
     <div id="guide">
       <span><b>Ember Sprat</b> 10–90m</span><span><b>Tideglass</b> 60–180m</span>
       <span><b>Kelp Runner</b> 120–260m</span><span><b>Moonfin</b> 180–340m</span>

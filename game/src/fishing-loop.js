@@ -8,12 +8,12 @@
 // Three bays, rising goals. The light you fed carries into the next bay;
 // the ledger starts fresh against a bigger goal in darker, stronger water.
 const LEVELS = [
-  { name: 'Dawn Bay', goal: 800, seconds: 120, strengthMul: 1,
+  { name: 'Dawn Bay', goal: 500, seconds: 120, strengthMul: 1,
     palette: {} },
-  { name: 'Kelp Deep', goal: 1400, seconds: 120, strengthMul: 1.15,
+  { name: 'Kelp Deep', goal: 900, seconds: 120, strengthMul: 1.15,
     palette: { sky0: '#1d3a5f', sky1: '#c96a5e', sky2: '#f2a65a',
       sea0: '#2e8f86', sea1: '#17617a', sea2: '#0d3358', sea3: '#051631' } },
-  { name: 'Crown Abyss', goal: 2200, seconds: 120, strengthMul: 1.3,
+  { name: 'Crown Abyss', goal: 1400, seconds: 120, strengthMul: 1.3,
     palette: { sky0: '#141c3f', sky1: '#7a4a7c', sky2: '#e8836b',
       sea0: '#2a6f9e', sea1: '#144a7a', sea2: '#0a2650', sea3: '#030d24' } },
 ];
@@ -24,6 +24,14 @@ const ITEM_TYPES = [
   { type: 'hook', label: 'Hook', key: '4', price: 220, desc: 'Straight-line haul, no tension' },
 ];
 const itemDef = (type) => ITEM_TYPES.find((d) => d.type === type);
+
+const ITEM_ICONS = {
+  crew: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="7.5" r="3.2"/><path d="M12 10.7v6.1M5.5 14.2c1.2 3.2 3.7 4.8 6.5 4.8s5.3-1.6 6.5-4.8M3.8 14.2h3.4M16.8 14.2h3.4M9 5.2c1-1.5 5-1.5 6 0"/></svg>',
+  bomb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="14.5" r="6.5" fill="currentColor" stroke="none" opacity=".9"/><path d="M14.5 9.5c.8-2.2 2.3-3.4 4.5-3.8M19 2.8l.4 2M21.4 4.6l-1.9.8M17 3.4l1.2 1.6"/><circle cx="8.3" cy="12.2" r="1.4" fill="#0a1c38" stroke="none"/></svg>',
+  clover: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.2" cy="8.2" r="4"/><circle cx="15.8" cy="8.2" r="4"/><circle cx="8.2" cy="15" r="4"/><circle cx="15.8" cy="15" r="4"/><path d="M12 13c.2 3.4-.8 6-2.8 8.2l1.7.8C12.6 20 13.4 16.8 13.2 13z"/></svg>',
+  hook: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="15.5" cy="4.5" r="2.2"/><path d="M15.5 6.7v8.1a5.3 5.3 0 1 1-10.6 0V12M5 8.6 4.9 12h3.3"/></svg>',
+};
+
 
 const canvas = document.getElementById('sea');
 const renderer = new CanvasRenderer(canvas);
@@ -80,7 +88,7 @@ class FishingLoop {
     this.school = [];
     for (let i = 0; i < 13; i++) this.school.push(this.spawnFish(true));
     this.renderPanel();
-    this.setHint(`Level ${this.levelIndex + 1} · ${this.levelDef.name}: The lighthouse patrols on its own. Wait for the beam, click in the light to cast; use items with 1/2/3/4.`);
+    this.setHint('Wait for the beam, click in the light to cast.');
   }
 
   nextLevel() {
@@ -606,14 +614,18 @@ class FishingLoop {
     el('goal-line').textContent = `${formatShells(L.cumulativeValue)} of ${formatShells(this.levelDef.goal)} goal${L.cumulativeValue > this.levelDef.goal ? ` · ${formatShells(L.cumulativeValue - this.levelDef.goal)} over` : ''}`;
     el('goal-bar').style.width = `${Math.min(100, (L.cumulativeValue / this.levelDef.goal) * 100)}%`;
     el('level-line').textContent = `Level ${this.levelIndex + 1}/3 · ${this.levelDef.name}`;
-    el('items-line').innerHTML = ITEM_TYPES.map((def) =>
-      `<button type="button" data-item="${def.type}">${def.key} ${def.label} ×${this.inventory[def.type]}</button>`).join('') +
-      `<span>Wallet ${formatShells(this.wallet)}` +
-      `${this.crewTime > 0 ? ' · ' + itemDef('crew').label + ' ' + Math.ceil(this.crewTime) + 's' : ''}` +
-      `${this.luckTime > 0 ? ' · ' + itemDef('clover').label + ' ' + Math.ceil(this.luckTime) + 's' : ''}</span>`;
-    for (const b of el('items-line').querySelectorAll('[data-item]')) {
+    el('item-bar').innerHTML = ITEM_TYPES.map((def) => {
+      const left = def.type === 'crew' ? this.crewTime : def.type === 'clover' ? this.luckTime : 0;
+      const n = this.inventory[def.type];
+      return `<button type="button" data-item="${def.type}" title="${def.label} · ${def.desc}" aria-label="${def.label}" class="${n ? '' : 'empty'}${left > 0 ? ' active' : ''}">` +
+        ITEM_ICONS[def.type] +
+        `<span class="key">${def.key}</span><span class="count">${left > 0 ? Math.ceil(left) + 's' : '×' + n}</span>` +
+        `<span class="tag">${def.label}</span></button>`;
+    }).join('');
+    for (const b of el('item-bar').querySelectorAll('[data-item]')) {
       b.onclick = () => this.useItem(b.dataset.item);
     }
+    el('wallet-line').textContent = `Wallet ${formatShells(this.wallet)}`;
     el('banked').textContent = formatShells(this.wallet + L.shellsBanked);
     el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;

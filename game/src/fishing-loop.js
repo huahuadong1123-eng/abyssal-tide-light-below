@@ -5,15 +5,22 @@
 // sell it for shells or offer it to widen the light. Reach the goal value
 // before the tide timer runs out.
 
-// Three bays, rising goals. The light you fed carries into the next bay;
-// the ledger starts fresh against a bigger goal in darker, stronger water.
+// Five bays, rising goals: 500, then +600/+500/+500, and the final jump
+// doubles to +1000. The light you fed carries into the next bay; the
+// ledger starts fresh against a bigger goal in darker, stronger water.
 const LEVELS = [
-  { name: 'Dawn Bay', goal: 300, seconds: 120, strengthMul: 1,
+  { name: 'Dawn Bay', goal: 500, seconds: 120, strengthMul: 1,
     palette: {} },
-  { name: 'Kelp Deep', goal: 900, seconds: 120, strengthMul: 1.15,
+  { name: 'Kelp Deep', goal: 1100, seconds: 120, strengthMul: 1.15,
     palette: { sky0: '#1d3a5f', sky1: '#c96a5e', sky2: '#f2a65a',
       sea0: '#2e8f86', sea1: '#17617a', sea2: '#0d3358', sea3: '#051631' } },
-  { name: 'Crown Abyss', goal: 1400, seconds: 120, strengthMul: 1.3,
+  { name: 'Moonfin Reach', goal: 1600, seconds: 120, strengthMul: 1.3,
+    palette: { sky0: '#18284f', sky1: '#8a5570', sky2: '#e89a68',
+      sea0: '#2a7f96', sea1: '#155a7c', sea2: '#0b2d56', sea3: '#04142c' } },
+  { name: 'Lantern Deep', goal: 2100, seconds: 120, strengthMul: 1.45,
+    palette: { sky0: '#151f45', sky1: '#7c4a72', sky2: '#e88a68',
+      sea0: '#2a739e', sea1: '#144f7c', sea2: '#0a2852', sea3: '#030f28' } },
+  { name: 'Crown Abyss', goal: 3100, seconds: 120, strengthMul: 1.6,
     palette: { sky0: '#141c3f', sky1: '#7a4a7c', sky2: '#e8836b',
       sea0: '#2a6f9e', sea1: '#144a7a', sea2: '#0a2650', sea3: '#030d24' } },
 ];
@@ -136,6 +143,7 @@ class FishingLoop {
     }));
     this.school = [];
     for (let i = 0; i < 11; i++) this.school.push(this.spawnFish(true)); // 10 +10%: denser school, every shadow still a question
+    el('modal').classList.remove('open'); el('shop').classList.remove('open'); el('modal-sell').textContent = 'Sell this fish';
     this.renderPanel();
     this.setHint('Wait for the beam, click in the light to cast.');
   }
@@ -148,9 +156,19 @@ class FishingLoop {
   }
 
   spawnItem() {
+    // Pickups only surface inside the beam: sample the cone itself, and
+    // update() removes any pickup the sweeping light leaves behind.
     const def = ITEM_TYPES[Math.floor(Math.random() * ITEM_TYPES.length)];
-    this.items.push({ ...def, x: 280 + Math.random() * 640,
-      y: yAtDepth(60 + Math.random() * 360), seed: Math.random() * 9 });
+    for (let tries = 0; tries < 40; tries++) {
+      const angle = this.light.axisAngle + (Math.random() * 2 - 1) * this.light.halfAngle * 0.82;
+      const dist = this.light.reach * (0.38 + Math.random() * 0.52);
+      const x = this.light.lampX + Math.cos(angle) * dist;
+      const y = this.light.lampY + Math.sin(angle) * dist;
+      if (x < 210 || x > 960 || y < VIEW.surfaceY + 46 || y > VIEW.h - 46) continue;
+      if (!this.light.contains(x, y)) continue;
+      this.items.push({ ...def, x, y, seed: Math.random() * 9 });
+      return;
+    }
   }
 
   collectItem(item) {
@@ -455,7 +473,7 @@ class FishingLoop {
     this.fight = null;
     this.hookedFish = null;
     this.renderPanel();
-    if (rare) {
+    if (rare && this.levelIndex === 0) { // the rare-catch choice popup is a first-level tutorial beat only
       this.phase = 'modal';
       el('modal-title').textContent = `${caught.species.name}!`;
       el('modal-body').textContent =
@@ -543,7 +561,8 @@ class FishingLoop {
     this.settled = true;
     this.over = true;
     this.won = won;
-    this.phase = 'shop';
+    const finalClear = won && this.levelIndex >= LEVELS.length - 1;
+    this.phase = finalClear ? 'over' : 'shop';
     this.hookShot = null;
     this.banner = null;
     this.ledger.sellAll();
@@ -558,6 +577,21 @@ class FishingLoop {
     if (won) sound.win();
     el('modal').classList.remove('open');
     this.renderPanel();
+    if (finalClear) {
+      // No shop after the fifth bay: congratulations and a fresh run.
+      el('shop').classList.remove('open');
+      el('modal-title').textContent = 'Congratulations — every bay is lit!';
+      el('modal-body').textContent =
+        `You cleared all five levels with ${formatShells(this.wallet)} to spare. The Crown Abyss keeps its crown; you keep the light.`;
+      el('modal-offer').disabled = true;
+      el('modal-offer').textContent = 'Run complete';
+      el('modal-sell').textContent = 'Play again';
+      el('modal-sell').onclick = () => { el('modal').classList.remove('open'); el('modal-sell').textContent = 'Sell this fish'; this.reset(0); };
+      el('modal-offer').onclick = null;
+      el('modal').classList.add('open');
+      this.setHint('Congratulations — all five levels clear. Play again or press R.');
+      return;
+    }
     this.openShop();
     this.setHint(won ? 'Level clear — Harbour Shop' : 'Goal missed — Harbour Shop');
   }
@@ -572,6 +606,9 @@ class FishingLoop {
     if (this.luckTime > 0) this.luckTime = Math.max(0, this.luckTime - dt);
     if (this.phase === 'hook') this.updateHook(dt);
     if (!this.over) {
+      // The beam is the only place pickups exist: once the sweep leaves
+      // one behind, it vanishes instead of waiting in the dark.
+      this.items = this.items.filter((i) => this.light.contains(i.x, i.y));
       this.itemTimer -= dt;
       if (this.itemTimer <= 0 && this.items.length < 2) {
         this.spawnItem();
@@ -609,7 +646,26 @@ class FishingLoop {
     }
     if (this.phase === 'sinking' && this.bait) {
       this.bait.y += 260 * dt;
-      if (this.bait.y >= this.bait.targetY) {
+      // The falling hook slips past animals, but a reef rock or a mystery
+      // sack cuts the drop short and is hooked on the spot.
+      const blocker = this.school.find((f) =>
+        (f.species.id === 'reef-rock' || f.species.id === 'mystery-sack') &&
+        Math.hypot(f.x - this.bait.x, f.y - this.bait.y) < 34 + f.species.size * 0.3);
+      if (blocker) {
+        this.bait.y = blocker.y;
+        this.bait.targetY = blocker.y;
+        this.school.splice(this.school.indexOf(blocker), 1);
+        this.school.push(this.spawnFish());
+        this.hookedFish = { species: blocker.species, x: blocker.x, y: blocker.y, dir: blocker.dir };
+        this.hookedLitLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : null;
+        const haulKg = (blocker.species.minKg + blocker.species.maxKg) / 2;
+        this.fight = new LineTension(blocker.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 3.4 : 1, haulKg, 1 + this.stats.strength * 0.15, 100 + this.stats.endurance * 12);
+        this.phase = 'fight';
+        sound.hook();
+        this.showBanner(`${blocker.species.name} cut the drop short!`,
+          blocker.species.id === 'reef-rock' ? 'The hook snagged rock — haul it or blast it off' : 'The sack snagged the hook — haul your gamble up', 1.8);
+        this.setHint('Hold mouse / SPACE to reel. Ease off when it SURGES — red means RELEASE!');
+      } else if (this.bait.y >= this.bait.targetY) {
         this.bait.y = this.bait.targetY;
         this.startBite();
       }
@@ -716,7 +772,7 @@ class FishingLoop {
     const leftShells = L.poolValue - this.levelDef.goal;
     el('remaining-shells').textContent = leftShells >= 0 ? `${formatShells(leftShells)} left` : `${formatShells(-leftShells)} to go`;
     el('goal-bar').style.width = `${Math.min(100, (L.poolValue / this.levelDef.goal) * 100)}%`;
-    el('level-line').textContent = `Level ${this.levelIndex + 1}/3 · ${this.levelDef.name}`;
+    el('level-line').textContent = `Level ${this.levelIndex + 1}/${LEVELS.length} · ${this.levelDef.name}`;
     el('item-bar').innerHTML = ITEM_TYPES.map((def) => {
       const left = def.type === 'crew' ? this.crewTime : def.type === 'clover' ? this.luckTime : 0;
       const n = this.inventory[def.type];

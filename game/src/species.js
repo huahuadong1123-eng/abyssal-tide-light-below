@@ -110,7 +110,9 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
       : s.rarity === 'junk' ? 0.55 : s.id === 'mystery-sack' ? 0.32
       : s.rarity === 'uncommon' ? 0.9 : 1;
     const drawn = ['uncommon','rare','legendary'].includes(s.rarity) ? 1 + Math.min(lightLevel, 15) * 0.07 : 1; // junk/common never drawn by light
-    return closeness * base * drawn;
+    // Below 400m the big fish gather: rare/legendary weights rise 20%.
+    const deepBig = depth > 400 && (s.rarity === 'rare' || s.rarity === 'legendary') ? 1.2 : 1;
+    return closeness * base * drawn * deepBig;
   });
   let pick = roll * weights.reduce((a, b) => a + b, 0);
   for (let i = 0; i < list.length; i++) {

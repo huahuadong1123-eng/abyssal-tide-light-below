@@ -1,11 +1,14 @@
 // HaulLedger: one money flow, no double counting. A caught fish enters the
 // hold first; it is never auto-sold. Selling one fish banks its shells.
-// Offering one fish consumes exactly that fish to feed the light. Sell-all
-// sells only fish still in the hold. The day's total value is the cumulative
-// value of everything caught and never falls when a fish is sold or offered.
+// Offering one fish consumes exactly that fish to feed the light — its
+// value never becomes shells, so sell-vs-offer stays a real choice.
+// Shells accumulate across levels: the pool is what you carried in plus
+// banked plus hold value. Clearing a level pays its goal out of the pool;
+// whatever is left carries into the next bay, minus shop spending.
 class HaulLedger {
-  constructor(goalShells) {
+  constructor(goalShells, carryIn = 0) {
     this.goalShells = goalShells;
+    this.carryIn = carryIn;
     this.hold = [];
     this.nextId = 1;
     this.catchCount = 0;
@@ -28,8 +31,14 @@ class HaulLedger {
     return this.hold.reduce((sum, f) => sum + f.shells, 0);
   }
 
+  // Spendable pool: carried-in shells + banked + hold. Offered fish are
+  // excluded — they bought light, not money.
+  get poolValue() {
+    return this.carryIn + this.shellsBanked + this.holdValue;
+  }
+
   get goalReached() {
-    return this.cumulativeValue >= this.goalShells;
+    return this.poolValue >= this.goalShells;
   }
 
   sell(id) {

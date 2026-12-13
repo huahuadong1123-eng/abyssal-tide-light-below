@@ -680,7 +680,8 @@ class CanvasRenderer {
     if (state.fight) {
       const mx = Math.min(VIEW.w - 52, (tip.x + bait.x) / 2 + 44);
       const my = Math.max(150, Math.min(VIEW.h - 90, (tip.y + bait.y) / 2));
-      const bh = 92;
+      const cap = state.fight.tensionCap || 100;
+      const bh = 92 + Math.max(0, cap - 100) * 0.55; // Endurance literally lengthens the bar
       ctx.fillStyle = 'rgba(6,18,34,0.62)';
       roundRect(ctx, mx - 16, my - bh / 2 - 22, 52, bh + 50, 8);
       ctx.fill();
@@ -688,9 +689,9 @@ class CanvasRenderer {
       roundRect(ctx, mx, my - bh / 2, 12, bh, 6);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,75,62,0.5)';
-      roundRect(ctx, mx, my - bh / 2, 12, bh * 0.22, 6);
+      roundRect(ctx, mx, my - bh / 2, 12, bh * (22 / cap), 6);
       ctx.fill();
-      const fillH = (Math.min(100, tension) / 100) * bh;
+      const fillH = (Math.min(cap, tension) / cap) * bh;
       ctx.fillStyle = colour;
       roundRect(ctx, mx, my + bh / 2 - fillH, 12, fillH, 6);
       ctx.fill();

@@ -33,6 +33,26 @@ const ITEM_ICONS = {
 };
 
 
+// Shop attributes: permanent for the run, bought with carried shells.
+// Strength hauls faster on every cast; Endurance raises the tension cap
+// and literally lengthens the tension bar.
+const STAT_TYPES = [
+  { type: 'strength', label: 'Strength', desc: '+15% reel speed, every cast', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18c-2.5-.6-4-2.6-4-5 0-3 2.2-5 5-5 1 0 2 .3 2.8.8L12 6.5C12.6 4.9 14 4 15.7 4c2.4 0 4.3 1.9 4.3 4.3 0 1.2-.5 2.3-1.3 3.1l-.7 6.1c-.2 1.9-1.8 3.5-3.8 3.5H9.5c-1.3 0-2.6-1-3.5-3z"/></svg>' },
+  { type: 'endurance', label: 'Endurance', desc: '+12 tension cap, longer bar', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S4 15.4 4 9.6C4 6.5 6.3 4.5 8.8 4.5c1.4 0 2.6.7 3.2 1.7.6-1 1.8-1.7 3.2-1.7 2.5 0 4.8 2 4.8 5.1 0 5.8-8 10.9-8 10.9z"/></svg>' },
+];
+const statPrice = (lv) => 200 + lv * 150;
+const SHOP_LINES = [
+  '“Mind the beam, mind the price — both move when you least expect.”',
+  '“A crownfish for the lamp, or shells for my till? Choose like a captain.”',
+  '“Heavy junk? Blast it, buy your seconds back. Time is the real catch.”',
+  '“Strength hauls, endurance holds. Spend on the arm you trust.”',
+];
+const SHOP_BUY_LINES = [
+  '“Good eye. That one earns its shells back.”',
+  '“Sold! The tide provides, I just keep the change.”',
+  '“Ha! Now go make the deep regret meeting you.”',
+];
+
 const canvas = document.getElementById('sea');
 const renderer = new CanvasRenderer(canvas);
 const sound = new SoundBoard();
@@ -42,6 +62,7 @@ class FishingLoop {
   constructor() {
     this.levelIndex = 0;
     this.wallet = 0;
+    this.stats = { strength: 0, endurance: 0 };
     this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 };
     this.reset(0);
     this.aim = null;
@@ -55,10 +76,11 @@ class FishingLoop {
   reset(levelIndex = this.levelIndex, keepProgress = false) {
     this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, levelIndex));
     const carried = keepProgress && this.light ? this.light.level : 0;
-    if (!keepProgress) { this.wallet = 0; this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 }; }
+    if (!keepProgress) { this.wallet = 0; this.stats = { strength: 0, endurance: 0 }; this.inventory = { crew: 0, bomb: 1, clover: 0, hook: 0 }; }
     this.light = new LightField(VIEW.lampX, VIEW.lampY);
     this.light.level = carried;
-    this.ledger = new HaulLedger(this.levelDef.goal);
+    this.carryIn = this.wallet; // shells carried into this bay count toward its goal
+    this.ledger = new HaulLedger(this.levelDef.goal, this.carryIn);
     this.timeLeft = this.levelDef.seconds;
     this.items = [];
     this.itemTimer = 5;
@@ -95,7 +117,7 @@ class FishingLoop {
     if (this.levelIndex >= LEVELS.length - 1) { this.reset(0); return; }
     this.reset(this.levelIndex + 1, true);
     this.showBanner(`Level ${this.levelIndex + 1} · ${this.levelDef.name}`,
-      `Goal ${formatShells(this.levelDef.goal)} — your light carries over`, 2.2);
+      `Goal ${formatShells(this.levelDef.goal)} — ${formatShells(this.carryIn)} carried in, light and muscle too`, 2.2);
   }
 
   spawnItem() {
@@ -136,7 +158,7 @@ class FishingLoop {
     if (this.goalAnnounced || !this.ledger.goalReached) return false;
     this.goalAnnounced = true;
     this.showBanner('Goal reached — keep fishing for overage!', '{value} of {goal}; settlement waits for the timer'
-      .replace('{value}', formatShells(this.ledger.cumulativeValue))
+      .replace('{value}', formatShells(this.ledger.poolValue))
       .replace('{goal}', formatShells(this.levelDef.goal)), 2.2);
     return true;
   }
@@ -213,20 +235,40 @@ class FishingLoop {
     this.wallet -= def.price;
     this.inventory[type] += 1;
     sound.wake(); sound.coins();
+    this.shopLine = SHOP_BUY_LINES[Math.floor(Math.random() * SHOP_BUY_LINES.length)];
+    this.openShop();
+    this.renderPanel();
+  }
+
+  buyStat(type) {
+    const price = statPrice(this.stats[type]);
+    if (this.wallet < price) return;
+    this.wallet -= price;
+    this.stats[type] += 1;
+    sound.wake(); sound.coins();
+    this.shopLine = type === 'strength'
+      ? '“Feel that? The rod answers quicker already.”'
+      : '“Steady hands, longer line. The deep will test both.”';
     this.openShop();
     this.renderPanel();
   }
 
   openShop() {
-    const diff = this.ledger.cumulativeValue - this.levelDef.goal;
+    if (!this.shopLine) this.shopLine = SHOP_LINES[Math.floor(Math.random() * SHOP_LINES.length)];
+    el('shop-line').textContent = this.shopLine;
+    const pool = this.carryIn + (this.settledBanked || 0);
     el('shop-title').textContent = 'Harbour Shop';
-    el('shop-body').textContent = 'Level total {value}, goal {goal}, {diff}. Hold auto-sold for {sold}; wallet {wallet}.'
-      .replace('{value}', formatShells(this.ledger.cumulativeValue))
-      .replace('{goal}', formatShells(this.levelDef.goal))
-      .replace('{diff}', diff >= 0 ? '{n} over'.replace('{n}', formatShells(diff))
-                                     : '{n} short'.replace('{n}', formatShells(-diff)))
-      .replace('{sold}', formatShells(this.settledSold || 0))
-      .replace('{wallet}', formatShells(this.wallet));
+    el('shop-body').textContent = this.won
+      ? 'Carried in {carry} + caught & sold {earned} = {pool}; goal {goal} paid out, {wallet} carry on. Spend them here and they are gone.'
+        .replace('{carry}', formatShells(this.carryIn))
+        .replace('{earned}', formatShells(this.settledBanked || 0))
+        .replace('{pool}', formatShells(pool))
+        .replace('{goal}', formatShells(this.levelDef.goal))
+        .replace('{wallet}', formatShells(this.wallet))
+      : 'Pool {pool} of {goal} goal — short. Your {wallet} carried shells stay yours; buy help and retry.'
+        .replace('{pool}', formatShells(pool))
+        .replace('{goal}', formatShells(this.levelDef.goal))
+        .replace('{wallet}', formatShells(this.wallet));
     const box = el('shop-items');
     box.innerHTML = '';
     for (const def of ITEM_TYPES) {
@@ -237,12 +279,23 @@ class FishingLoop {
       b.onclick = () => this.buyItem(def.type);
       box.append(b);
     }
+    for (const def of STAT_TYPES) {
+      const price = statPrice(this.stats[def.type]);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'stat-buy';
+      b.innerHTML = `<span class="shop-icon">${def.icon}</span><span class="shop-text"><b>${def.label} Lv ${this.stats[def.type]}</b><span>${def.desc}</span><em>${price} shells · permanent</em></span>`;
+      b.disabled = this.wallet < price;
+      b.onclick = () => this.buyStat(def.type);
+      box.append(b);
+    }
     const last = this.levelIndex >= LEVELS.length - 1;
     el('shop-continue').textContent = this.won ? (last ? 'Restart run' : 'Next level') : 'Retry level';
     el('shop').classList.add('open');
   }
 
   leaveShop() {
+    this.shopLine = null;
     el('shop').classList.remove('open');
     const last = this.levelIndex >= LEVELS.length - 1;
     if (this.won && !last) this.nextLevel();
@@ -362,7 +415,7 @@ class FishingLoop {
       this.hookedFish = { species: this.incoming.species, x: this.bait.x, y: this.bait.y, dir: this.incoming.dir };
       this.hookedLitLevel = this.light.contains(this.bait.x, this.bait.y) ? this.light.level : null;
       const haulKg = (this.incoming.species.minKg + this.incoming.species.maxKg) / 2;
-      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 3.4 : 1, haulKg);
+      this.fight = new LineTension(this.incoming.species.strength * this.levelDef.strengthMul, this.crewTime > 0 ? 3.4 : 1, haulKg, 1 + this.stats.strength * 0.15, 100 + this.stats.endurance * 12);
       this.bite = null;
       this.incoming = null;
       this.phase = 'fight';
@@ -457,7 +510,7 @@ class FishingLoop {
     if (!count) { this.setHint('The hold is empty — catch something first.'); return; }
     sound.wake();
     sound.coins();
-    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — day total ${formatShells(this.ledger.cumulativeValue)} of ${formatShells(this.levelDef.goal)}`, 1.8);
+    this.showBanner(`+${formatShells(total)} banked`, `${count} fish sold — pool ${formatShells(this.ledger.poolValue)} of ${formatShells(this.levelDef.goal)} goal`, 1.8);
     this.setHint(`Sold ${count} fish for ${formatShells(total)}.`);
     this.noteGoal();
     this.renderPanel();
@@ -474,10 +527,15 @@ class FishingLoop {
     this.phase = 'shop';
     this.hookShot = null;
     this.banner = null;
-    const sold = this.ledger.sellAll();
-    this.settledSold = this.ledger.shellsBanked;
-    this.wallet += this.ledger.shellsBanked;
-    this.ledger.shellsBanked = 0;
+    this.ledger.sellAll();
+    this.settledBanked = this.ledger.shellsBanked;
+    // Accumulating shells: pool = carried in + everything sold this level.
+    // Clearing pays the goal out of the pool; the remainder is the wallet
+    // that carries on (shop spending then deducts from it). Failing keeps
+    // only what you carried in, so a retry cannot farm the same bay.
+    const pool = this.carryIn + this.settledBanked;
+    this.wallet = won ? pool - this.levelDef.goal : this.carryIn;
+    this.shopLine = null;
     if (won) sound.win();
     el('modal').classList.remove('open');
     this.renderPanel();
@@ -490,7 +548,7 @@ class FishingLoop {
     this.light.update(dt, time);
     if (this.crewTime > 0) {
       this.crewTime = Math.max(0, this.crewTime - dt);
-      if (this.crewTime === 0 && this.fight) { this.fight.reelBoost = 1; this.fight.tension = Math.min(this.fight.tension, 88); }
+      if (this.crewTime === 0 && this.fight) { this.fight.reelBoost = 1; this.fight.tension = Math.min(this.fight.tension, this.fight.tensionCap - 12); }
     }
     if (this.luckTime > 0) this.luckTime = Math.max(0, this.luckTime - dt);
     if (this.phase === 'hook') this.updateHook(dt);
@@ -637,8 +695,8 @@ class FishingLoop {
     const L = this.ledger;
     el('catch-count').textContent = String(L.catchCount);
     el('day-total').textContent = formatShells(L.cumulativeValue);
-    el('goal-line').textContent = `${formatShells(L.cumulativeValue)} of ${formatShells(this.levelDef.goal)} goal${L.cumulativeValue > this.levelDef.goal ? ` · ${formatShells(L.cumulativeValue - this.levelDef.goal)} over` : ''}`;
-    el('goal-bar').style.width = `${Math.min(100, (L.cumulativeValue / this.levelDef.goal) * 100)}%`;
+    el('goal-line').textContent = `Pool ${formatShells(L.poolValue)} of ${formatShells(this.levelDef.goal)} goal${L.poolValue > this.levelDef.goal ? ` · ${formatShells(L.poolValue - this.levelDef.goal)} carries on` : ''}`;
+    el('goal-bar').style.width = `${Math.min(100, (L.poolValue / this.levelDef.goal) * 100)}%`;
     el('level-line').textContent = `Level ${this.levelIndex + 1}/3 · ${this.levelDef.name}`;
     el('item-bar').innerHTML = ITEM_TYPES.map((def) => {
       const left = def.type === 'crew' ? this.crewTime : def.type === 'clover' ? this.luckTime : 0;
@@ -651,8 +709,9 @@ class FishingLoop {
     for (const b of el('item-bar').querySelectorAll('[data-item]')) {
       b.onclick = () => this.useItem(b.dataset.item);
     }
-    el('wallet-line').textContent = `Wallet ${formatShells(this.wallet)}`;
-    el('banked').textContent = formatShells(this.wallet + L.shellsBanked);
+    el('wallet-line').textContent = `Carried in ${formatShells(this.carryIn)}`;
+    el('stats-line').textContent = `Strength Lv ${this.stats.strength} · Endurance Lv ${this.stats.endurance}`;
+    el('banked').textContent = formatShells(L.shellsBanked);
     el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
     el('light-note').textContent = this.light.level >= this.light.maxLevel

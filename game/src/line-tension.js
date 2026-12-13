@@ -3,9 +3,11 @@
 // tension fall while the fish takes line back. Snap at full tension; a long
 // slack line lets the fish shake free.
 class LineTension {
-  constructor(strength, reelBoost = 1, weightKg = 1) {
+  constructor(strength, reelBoost = 1, weightKg = 1, powerMul = 1, tensionCap = 100) {
     this.strength = strength;
     this.reelBoost = reelBoost; // >1 while the strong sailor hauls with you
+    this.powerMul = powerMul; // shop Strength points: haul faster every cast
+    this.tensionCap = tensionCap; // shop Endurance points: longer tension bar
     // Gold-Miner weight: heavy catches haul slowly, light ones zip in.
     this.weightKg = weightKg;
     this.weightDrag = 1 + Math.max(0, weightKg - 1) * 0.055;
@@ -31,7 +33,7 @@ class LineTension {
 
     const sailor = this.reelBoost >= 3; // strong-sailor burst: hold and haul
     if (reeling) {
-      this.progress += dt * 0.26 * this.reelBoost / (this.strength * this.weightDrag);
+      this.progress += dt * 0.26 * this.reelBoost * this.powerMul / (this.strength * this.weightDrag);
       this.tension += dt * (15 * this.strength * Math.sqrt(this.weightDrag) + surgePower) / Math.sqrt(this.reelBoost) * (sailor ? 0.8 : 1);
       this.slackTime = 0;
     } else {
@@ -41,22 +43,22 @@ class LineTension {
       else this.slackTime = 0;
     }
     this.progress = Math.max(0, Math.min(1, this.progress));
-    this.tension = Math.max(0, Math.min(sailor ? 135 : 112, this.tension)); // sailor breaks the tension ceiling
+    this.tension = Math.max(0, Math.min(sailor ? this.tensionCap + 35 : this.tensionCap + 12, this.tension)); // sailor breaks the tension ceiling
 
-    if (this.tension >= 100 && !sailor) this.state = 'snapped'; // never snaps mid-burst
+    if (this.tension >= this.tensionCap && !sailor) this.state = 'snapped'; // never snaps mid-burst
     else if (this.slackTime > 1.6) this.state = 'escaped';
     else if (this.progress >= 1) this.state = 'landed';
     return this.state;
   }
 
   get colour() {
-    if (this.reelBoost >= 3 && this.tension > 78) return '#ffd94d'; // over the limit, golden
-    if (this.tension > 78) return '#ff4b3e';
+    if (this.reelBoost >= 3 && this.tension > this.tensionCap - 22) return '#ffd94d'; // over the limit, golden
+    if (this.tension > this.tensionCap - 22) return '#ff4b3e';
     // A surge is an amber warning even at low tension, so the line, the
     // bar fill and the SURGING label never disagree (no green + SURGING).
-    if (this.tension > 52 || this.surge > 0) return '#ffb02e';
+    if (this.tension > this.tensionCap * 0.52 || this.surge > 0) return '#ffb02e';
     return '#37e08b';
   }
 
-  get danger() { return this.tension > 78 && this.reelBoost < 3; }
+  get danger() { return this.tension > this.tensionCap - 22 && this.reelBoost < 3; }
 }

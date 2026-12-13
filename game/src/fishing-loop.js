@@ -135,7 +135,7 @@ class FishingLoop {
       seed: Math.random() * 9,
     }));
     this.school = [];
-    for (let i = 0; i < 10; i++) this.school.push(this.spawnFish(true)); // 8 +20%: denser, but every shadow is a question
+    for (let i = 0; i < 11; i++) this.school.push(this.spawnFish(true)); // 10 +10%: denser school, every shadow still a question
     this.renderPanel();
     this.setHint('Wait for the beam, click in the light to cast.');
   }

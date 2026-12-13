@@ -109,7 +109,7 @@ function speciesAtDepth(depth, roll, lightLevel = 0) {
     const base = s.rarity === 'legendary' ? 0.35 : s.rarity === 'rare' ? 0.7
       : s.rarity === 'junk' ? 0.55 : s.id === 'mystery-sack' ? 0.32
       : s.rarity === 'uncommon' ? 0.9 : 1;
-    const drawn = s.rarity === 'common' ? 1 : 1 + lightLevel * 0.14;
+    const drawn = s.rarity === 'common' ? 1 : 1 + Math.min(lightLevel, 15) * 0.07;
     return closeness * base * drawn;
   });
   let pick = roll * weights.reduce((a, b) => a + b, 0);

@@ -13,6 +13,7 @@ class LineTension {
     this.weightDrag = 1 + Math.max(0, weightKg - 1) * 0.055;
     this.tension = 18;
     this.progress = 0;
+    this.peakProgress = 0; // ratchet: resting never gives back the whole fight
     this.slackTime = 0;
     this.time = 0;
     this.surge = 0;
@@ -29,20 +30,21 @@ class LineTension {
       this.nextSurge = 1.1 + Math.random() * 1.6;
     }
     if (this.surge > 0) this.surge = Math.max(0, this.surge - dt);
-    const surgePower = this.surge > 0 ? 16 * this.strength : 0;
+    const surgePower = this.surge > 0 ? 7 * this.strength : 0;
 
     const sailor = this.reelBoost >= 3; // strong-sailor burst: hold and haul
     if (reeling) {
-      this.progress += dt * 0.26 * this.reelBoost * this.powerMul / (this.strength * this.weightDrag);
-      this.tension += dt * (15 * this.strength * Math.sqrt(this.weightDrag) + surgePower) / Math.sqrt(this.reelBoost) * (sailor ? 0.8 : 1);
+      this.progress += dt * 0.30 * this.reelBoost * this.powerMul / (Math.sqrt(this.strength) * Math.sqrt(this.weightDrag));
+      this.tension += dt * (9 + 7.5 * this.strength + surgePower) / Math.sqrt(this.reelBoost) * (sailor ? 0.75 : 1);
       this.slackTime = 0;
     } else {
-      this.progress -= dt * 0.04 * this.strength;
-      this.tension -= dt * 42;
-      if (this.tension < 9) this.slackTime += dt;
+      this.progress -= dt * 0.014 * this.strength;
+      this.tension -= dt * 58;
+      if (this.tension < 6) this.slackTime += dt;
       else this.slackTime = 0;
     }
-    this.progress = Math.max(0, Math.min(1, this.progress));
+    this.peakProgress = Math.max(this.peakProgress, this.progress);
+    this.progress = Math.max(this.peakProgress - 0.22, Math.min(1, this.progress));
     this.tension = Math.max(0, Math.min(sailor ? this.tensionCap + 35 : this.tensionCap + 12, this.tension)); // sailor breaks the tension ceiling
 
     if (this.tension >= this.tensionCap && !sailor) this.state = 'snapped'; // never snaps mid-burst

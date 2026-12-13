@@ -145,11 +145,11 @@ class FishingLoop {
     return doubled ? ' ×2' : ' +25%';
   }
 
-  // Catching inside a fed light pays more: +6% per light level, so
+  // Lit catches pay +3% per beam level to Lv15, +8% per yield level after, so
   // feeding the lamp raises prices as well as reach. Shadow pays base.
   applyLightBonus(caught, litLevel) {
     if (litLevel === null || litLevel === undefined) return '';
-    const pct = 25 + litLevel * 6; // revealed in the beam: +25% base, +6% per fed level
+    const pct = 25 + Math.min(litLevel, 15) * 3 + Math.max(0, litLevel - 15) * 8; // Lv16-20 are pure yield
     caught.shells = Math.round(caught.shells * (1 + pct / 100));
     return ` +${pct}% light`;
   }
@@ -444,7 +444,7 @@ class FishingLoop {
       el('modal').classList.add('open');
       const maxed = this.light.level >= this.light.maxLevel;
       el('modal-offer').disabled = maxed;
-      el('modal-offer').textContent = maxed ? 'Light already widest'
+      el('modal-offer').textContent = maxed ? 'Light already full'
         : `Offer to the light (+${offerGain(caught.species)} levels)`;
       el('modal-sell').onclick = () => { this.sellFish(entry.id); this.closeModal(); };
       el('modal-offer').onclick = () => { this.offerFish(entry.id); this.closeModal(); };
@@ -488,7 +488,7 @@ class FishingLoop {
     // A maxed light must never swallow a fish for nothing: keep it in the
     // hold so the player can still sell it.
     if (this.light.level >= this.light.maxLevel) {
-      this.setHint('The light is at its widest — sell this fish instead.');
+      this.setHint('The light is full — sell this fish instead.');
       return;
     }
     const peek = this.ledger.hold.find((f) => f.id === id);
@@ -501,7 +501,7 @@ class FishingLoop {
     this.burst(VIEW.lampX, VIEW.lampY, 'rgba(255,217,120,0.95)', 26 + added * 10, 130);
     this.showBanner(`The light deepens +${added}`,
       `${fish.species.name} fed the lamp — tide-light level ${this.light.level}/${this.light.maxLevel}`, 1.8);
-    this.setHint('The cone reaches deeper now. Cast into the new light.');
+    this.setHint(this.light.level > 15 ? 'Beam full — that feeding raised your yield.' : 'The cone reaches wider now. Cast into the new light.');
     this.renderPanel();
   }
 
@@ -715,7 +715,7 @@ class FishingLoop {
     el('hold-value').textContent = formatShells(L.holdValue);
     el('light-level').textContent = `Tide-light Lv ${this.light.level}/${this.light.maxLevel}`;
     el('light-note').textContent = this.light.level >= this.light.maxLevel
-      ? 'widest light' : 'offer fish to deepen';
+      ? 'full yield' : this.light.level >= 15 ? 'beam full · feed for yield' : 'offer fish to widen';
     el('sell-all').textContent = L.hold.length
       ? `Sell all in hold · ${formatShells(L.holdValue)} (S)` : 'Sell all in hold (S)';
     el('timer').textContent = this.formatTime();

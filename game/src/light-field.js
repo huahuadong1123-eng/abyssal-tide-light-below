@@ -6,7 +6,8 @@ class LightField {
     this.lampX = lampX;
     this.lampY = lampY;
     this.level = 0;
-    this.maxLevel = 8;
+    this.maxLevel = 20;
+    this.beamMaxLevel = 15; // beam stops growing here; Lv16-20 raise yield
     this.pulse = 0;
     // The beam patrols by itself like a lighthouse watch-light: a fixed
     // sinusoidal sweep with its own frequency, never following the mouse.
@@ -18,8 +19,10 @@ class LightField {
     this.axisAngle = this.patrolCentre;
   }
 
-  get reach() { return 620 + this.level * 78; } // fed light reaches much farther
-  get halfAngle() { return 0.33 + this.level * 0.04; } // and opens much wider
+  get beamLevel() { return Math.min(this.level, this.beamMaxLevel); }
+  get yieldLevel() { return Math.max(0, this.level - this.beamMaxLevel); }
+  get reach() { return 620 + this.beamLevel * 42; } // slower growth, full reach at Lv15
+  get halfAngle() { return 0.33 + this.beamLevel * 0.021; } // widens to Lv15, then yield only
 
   // Returns how many levels were actually added (0 when already widest).
   offer(gain = 1) {
